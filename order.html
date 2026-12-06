@@ -46,7 +46,7 @@ button.g{background:var(--ok)} button.r{background:var(--er)} button.s{backgroun
 <datalist id="dl"></datalist>
 <div id="msg"></div>
 <script>
-var API='PUT_API_URL_HERE',items=[],B='',C='',tm=null;
+var API='https://script.google.com/macros/s/AKfycbxDPB5rBh0kX1rDN2vBcOtOt1GvW-DeQV7B91q2Qgoq6E9iwgr04W9edam0Nd8XsnNm/exec',items=[],B='',C='',tm=null;
 function $(i){return document.getElementById(i)}
 function toast(t){var m=$('msg');m.textContent=t;m.style.display='block';clearTimeout(tm);tm=setTimeout(function(){m.style.display='none'},3000)}
 function esc(s){return String(s).replace(/[&<>'"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
@@ -55,32 +55,40 @@ function toEn(s){return String(s).replace(/[٠-٩]/g,function(d){return d.charCo
 function parseNum(s){s=toEn(s).replace(/٫/g,'.').replace(/٬/g,',').replace(/\s/g,'');if(s==='')return NaN;
   if(/^\d{1,3}(,\d{3})+(\.\d+)?$/.test(s))s=s.replace(/,/g,'');else s=s.replace(',','.');
   return /^\d*\.?\d+$/.test(s)?parseFloat(s):NaN}
-function call(o){return fetch(API,{method:'POST',body:JSON.stringify(o)}).then(function(r){return r.json()})}
+function call(o){
+  /* لو الـ POST اتمنع بنجرب GET (للقراءة بس: معلومات الفروع وطلباتي) */
+  var ro=o.action==='info'||o.action==='myorders';
+  return fetch(API,{method:'POST',body:JSON.stringify(o)}).then(function(r){return r.json()}).catch(function(e){
+    if(!ro)throw e;
+    return fetch(API+'?q='+encodeURIComponent(JSON.stringify(o))).then(function(r){return r.json()});
+  });
+}
+function why(e){return typeof e==='string'?e:(e&&e.message)||''}
 function findItem(n){var t=norm(n);return items.find(function(i){return norm(i.name)===t})||null}
 
 function init(){
   if(API.indexOf('PUT_')===0){$('lmsg').textContent='الرابط لسه مش متظبط';return}
   $('lmsg').textContent='جاري التحميل...';
   call({action:'info'}).then(function(r){
-    if(!r.ok)throw 0;
+    if(!r.ok)throw (r.error||'رد غير صحيح من الشيت');
     items=r.items;
     $('br').innerHTML=r.branches.map(function(b){return'<option>'+esc(b)+'</option>'}).join('')||'<option value="">لا توجد فروع</option>';
     $('dl').innerHTML=items.map(function(i){return'<option value="'+esc(i.name)+'">'}).join('');
     $('lmsg').textContent='';
     var sb=localStorage.getItem('br_b'),sc=localStorage.getItem('br_c');
     if(sb&&sc){$('br').value=sb;$('cd').value=sc;enter(true)}
-  }).catch(function(){$('lmsg').textContent='مفيش اتصال أو الرابط غلط'});
+  }).catch(function(e){$('lmsg').textContent='تعذر الاتصال بالشيت'+(why(e)?' ('+why(e)+')':'')});
 }
 function enter(auto){
   B=$('br').value;C=$('cd').value.trim();
   if(!B||!C){$('lmsg').textContent='اختار الفرع واكتب الكود';return}
   call({action:'myorders',branch:B,code:C}).then(function(r){
-    if(!r.ok){$('lmsg').textContent='الكود غلط';if(auto)localStorage.removeItem('br_c');return}
+    if(!r.ok){$('lmsg').textContent=r.error==='code'?'الكود غلط':'خطأ من الشيت: '+(r.error||'');if(auto&&r.error==='code')localStorage.removeItem('br_c');return}
     localStorage.setItem('br_b',B);localStorage.setItem('br_c',C);
     $('login').style.display='none';$('app').style.display='block';$('bn').textContent=B;
     if(!$('rows').children.length)addRow();
     showOrders(r.orders);
-  }).catch(function(){$('lmsg').textContent='مفيش اتصال'});
+  }).catch(function(e){$('lmsg').textContent='مفيش اتصال'+(why(e)?' ('+why(e)+')':'')});
 }
 function logout(){localStorage.removeItem('br_c');location.reload()}
 
@@ -105,12 +113,12 @@ function send(){
   if(!order.length){toast('اضف صنف واحد على الأقل');return}
   call({action:'submit',branch:B,code:C,lines:order,note:$('note').value.trim()}).then(function(r){
     if(r.ok){toast('✅ تم إرسال الطلب للمدير');$('rows').innerHTML='';addRow();$('note').value='';mine()}
-    else toast(r.error==='code'?'الكود غلط':'تعذر الإرسال')
-  }).catch(function(){toast('مفيش اتصال، حاول تاني')});
+    else toast(r.error==='code'?'الكود غلط':'تعذر الإرسال: '+(r.error||''))
+  }).catch(function(e){toast('مفيش اتصال، حاول تاني'+(why(e)?' ('+why(e)+')':''))});
 }
 function mine(){call({action:'myorders',branch:B,code:C}).then(function(r){if(r.ok)showOrders(r.orders)}).catch(function(){toast('مفيش اتصال')})}
 function showOrders(list){
-  var h='';
+  list=list||[];var h='';
   list.forEach(function(o){
     var st=o.status==='approved'?'<span class="st ok">✅ تم الاعتماد'+(o.edited?' (مع تعديل الكميات)':'')+'</span>':
       o.status==='rejected'?'<span class="st er">❌ مرفوض'+(o.adminNote?': '+esc(o.adminNote):'')+'</span>':'<span class="st wt">⏳ في انتظار موافقة المدير</span>';
