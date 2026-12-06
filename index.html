@@ -272,7 +272,7 @@ function remoteInit(){
       setSync('⚠️ غير متصل');
       if(r.error==='pass'){lsDel('wh_pass');pass='';showLock('كلمة السر غلط، اكتبها تاني',true)}
       else if(r.error==='setpass')showLock('لازم تغيّر ADMIN_PASS جوه Code.gs في Apps Script وتعمل Deploy > New version، وبعدين اضغط إعادة المحاولة',false);
-      else if(r.error==='locked')showLock('محاولات كلمة سر غلط كتير. استنى 15 دقيقة وجرب تاني',false);
+      else if(r.error==='locked')showLock('محاولات كلمة سر غلط كتير. استنى 1 دقيقة وجرب تاني',false);
       else showLock('خطأ من الشيت: '+r.error,false);
       return false;
     }
