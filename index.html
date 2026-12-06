@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Mr.tailor</title>
+<title>نظام المخزن</title>
 <style>
 :root{--bg:#f4f6f8;--card:#fff;--tx:#1d2733;--mu:#6b7785;--pr:#1f6feb;--ok:#1a8f4c;--er:#d1332e;--bd:#dde2e8}
 @media (prefers-color-scheme:dark){:root{--bg:#12161b;--card:#1b2129;--tx:#e8edf2;--mu:#93a0ad;--bd:#2d3641}}
@@ -66,11 +66,12 @@ th,td{padding:8px;border-bottom:1px solid var(--bd);text-align:right}
 </style>
 </head>
 <body>
-<header>📦 نظام المخزن</header>
+<header>📦 نظام المخزن <span id="sync" style="font-size:12px;font-weight:normal;opacity:.85;margin-right:10px"></span></header>
 <nav id="nav">
 <button type="button" data-t="stock" class="on">الأرصدة</button>
 <button type="button" data-t="in">وارد (مشتريات)</button>
 <button type="button" data-t="out">صرف لفرع</button>
+<button type="button" data-t="ord">الطلبات <span id="ordBadge" class="low"></span></button>
 <button type="button" data-t="rep">تقرير الأسبوع</button>
 <button type="button" data-t="br">الفروع</button>
 <button type="button" data-t="log">الفواتير</button>
@@ -113,6 +114,12 @@ th,td{padding:8px;border-bottom:1px solid var(--bd);text-align:right}
 <button type="button" class="b g" onclick="saveOut()">خصم من المخزن وطباعة فاتورة الفرع</button></div>
 </div>
 
+<div class="sec" id="ord">
+<div class="card"><h3>📥 طلبات الفروع</h3>
+<button type="button" class="b" onclick="loadOrders()">تحديث</button>
+<div id="ordlist"></div></div>
+</div>
+
 <div class="sec" id="rep">
 <div class="card"><h3>📊 تقرير الأسبوع (آخر 7 أيام)</h3>
 <p class="note">الأصناف الناقصة بتظهر لو الرصيد أقل من الحد الأدنى أو صفر. حدد الحد الأدنى لكل صنف من تبويب الأرصدة (زر تعديل).</p>
@@ -126,7 +133,7 @@ th,td{padding:8px;border-bottom:1px solid var(--bd);text-align:right}
 <p class="note">اكتب كل فرع في سطر.</p>
 <textarea id="brtx" rows="4"></textarea>
 <button type="button" class="b" onclick="addBranches()">حفظ الفروع</button></div>
-<div class="card"><h3>الفروع</h3><div id="brlist"></div></div>
+<div class="card"><h3>الفروع</h3><p class="note">الرقم الأزرق جنب كل فرع هو الكود السري بتاعه. ادي لكل فرع اسمه وكوده ولينك صفحة الطلبات (order.html).</p><div id="brlist"></div></div>
 </div>
 
 <div class="sec" id="log">
@@ -159,19 +166,58 @@ th,td{padding:8px;border-bottom:1px solid var(--bd);text-align:right}
 
 <script>
 var K='wh_data_v1';
+var API='PUT_API_URL_HERE',pass=localStorage.getItem('wh_pass')||'',synced=false,saving=false,dirty=false,pendTm=null,ordersCache=[];
 var db=load(),toastTm=null,editIdx=-1,ocrLoader=null,repText='';
 
-function load(){
-  try{
-    var d=JSON.parse(localStorage.getItem(K));
-    if(d&&Array.isArray(d.items)){
-      return{items:d.items.map(function(i){i.min=Number(i.min)||0;i.qty=Number(i.qty)||0;i.unit=i.unit||'';return i}),
-        branches:Array.isArray(d.branches)?d.branches:[],invoices:Array.isArray(d.invoices)?d.invoices:[],seq:Number(d.seq)||1000};
-    }
-  }catch(e){}
-  return{items:[],branches:[],invoices:[],seq:1000};
+function normDb(d){
+  return{items:d.items.map(function(i){i.min=Number(i.min)||0;i.qty=Number(i.qty)||0;i.unit=i.unit||'';return i}),
+    branches:Array.isArray(d.branches)?d.branches:[],invoices:Array.isArray(d.invoices)?d.invoices:[],
+    seq:Number(d.seq)||1000,rev:Number(d.rev)||0,codes:d.codes||{}};
 }
-function save(){try{localStorage.setItem(K,JSON.stringify(db));return true}catch(e){toast('تعذر الحفظ! مساحة التخزين ممتلئة');return false}}
+function load(){
+  try{var d=JSON.parse(localStorage.getItem(K));if(d&&Array.isArray(d.items))return normDb(d)}catch(e){}
+  return{items:[],branches:[],invoices:[],seq:1000,rev:0,codes:{}};
+}
+function save(){
+  try{localStorage.setItem(K,JSON.stringify(db))}catch(e){toast('تعذر الحفظ! مساحة التخزين ممتلئة');return false}
+  pushRemote();return true;
+}
+
+/* ---- المزامنة مع Google Sheets ---- */
+function apiOn(){return API&&API.indexOf('PUT_')!==0}
+function setSync(t){var e=$('sync');if(e)e.textContent=t}
+function call(o){return fetch(API,{method:'POST',body:JSON.stringify(o)}).then(function(r){return r.json()})}
+function pushRemote(){
+  if(!apiOn()||!pass||!synced)return;
+  dirty=true;clearTimeout(pendTm);pendTm=setTimeout(doPush,700);setSync('⏳ جاري الحفظ...');
+}
+function doPush(){
+  if(saving)return;saving=true;dirty=false;
+  call({action:'savedb',pass:pass,db:db,baseRev:db.rev||0}).then(function(r){
+    saving=false;
+    if(r.ok){db.rev=r.rev;try{localStorage.setItem(K,JSON.stringify(db))}catch(e){}setSync('☁️ تم الحفظ')}
+    else if(r.error==='conflict'){setSync('⚠️ تعارض');alert('البيانات اتغيرت من جهاز تاني. هتتحدث الصفحة دلوقتي.');location.reload();return}
+    else setSync('⚠️ فشل الحفظ');
+    if(dirty)doPush();
+  }).catch(function(){saving=false;setSync('⚠️ فشل الحفظ (تأكد من الإنترنت)')});
+}
+function remoteInit(){
+  if(!apiOn())return Promise.resolve();
+  if(!pass){pass=(prompt('كلمة سر المدير:')||'').trim();if(!pass){setSync('غير متصل');return Promise.resolve()}}
+  setSync('⏳ تحميل البيانات...');
+  return call({action:'getdb',pass:pass}).then(function(r){
+    if(!r.ok){
+      if(r.error==='pass'){localStorage.removeItem('wh_pass');pass='';setSync('⚠️ كلمة السر غلط، حدّث الصفحة')}else setSync('⚠️ '+r.error);
+      return;
+    }
+    localStorage.setItem('wh_pass',pass);
+    if(r.db&&Array.isArray(r.db.items)){db=normDb(r.db);try{localStorage.setItem(K,JSON.stringify(db))}catch(e){}}
+    synced=true;
+    if(!r.db)doPush();
+    setSync('☁️ متصل');
+  }).catch(function(){setSync('⚠️ مفيش اتصال، الشغل على نسخة الجهاز')});
+}
+
 function $(i){return document.getElementById(i)}
 function round(n){return Math.round((Number(n)||0)*10000)/10000}
 function toast(t){var m=$('msg');m.textContent=t;m.style.display='block';clearTimeout(toastTm);toastTm=setTimeout(function(){m.style.display='none'},3000)}
@@ -189,7 +235,7 @@ function parseNum(s){
 
 document.querySelectorAll('#nav button').forEach(function(b){b.onclick=function(){
 document.querySelectorAll('#nav button').forEach(function(x){x.classList.remove('on')});b.classList.add('on');
-document.querySelectorAll('.sec').forEach(function(s){s.classList.remove('on')});$(b.dataset.t).classList.add('on');refresh()}});
+document.querySelectorAll('.sec').forEach(function(s){s.classList.remove('on')});$(b.dataset.t).classList.add('on');refresh();if(b.dataset.t==='ord')loadOrders()}});
 
 function findItem(txt){
   var raw=toEn(txt).trim(),t=norm(txt);if(!t)return null;
@@ -314,30 +360,100 @@ function saveIn(){
 }
 
 /* ---- صرف ---- */
+function makeOut(b,L,oid){
+  var need={};
+  for(var i=0;i<L.length;i++){
+    var it=findItem(L[i].name);
+    if(!it)return{err:'الصنف مش موجود: '+L[i].name};
+    need[it.name]=round((need[it.name]||0)+L[i].qty);
+    if(need[it.name]>round(it.qty))return{err:'الرصيد مش كفاية: '+it.name+' (المتاح '+it.qty+')'};
+  }
+  var lines=L.map(function(l){var it=findItem(l.name);it.qty=round(it.qty-l.qty);if(l.unit&&!it.unit)it.unit=l.unit;return{name:it.name,code:it.code,qty:l.qty,unit:l.unit||it.unit||'',note:l.note||''}});
+  var inv={no:++db.seq,type:'out',party:b,date:new Date().toLocaleString('ar-EG'),d:todayStr(),ts:Date.now(),lines:lines};
+  if(oid)inv.orderId=oid;
+  db.invoices.unshift(inv);
+  if(!save())return{err:'تعذر الحفظ'};
+  return{inv:inv};
+}
 function saveOut(){
   var b=$('brsel').value;if(!b){toast('ضيف فرع الأول');return}
   var res=readRows('rows_out');if(res.err){toast(res.err);return}
   var L=res.rows;if(!L.length){toast('مفيش أصناف');return}
-  var need={};
-  for(var i=0;i<L.length;i++){
-    var it=findItem(L[i].name);
-    if(!it){toast('الصنف مش موجود: '+L[i].name);return}
-    need[it.name]=round((need[it.name]||0)+L[i].qty);
-    if(need[it.name]>round(it.qty)){toast('الرصيد مش كفاية: '+it.name+' (المتاح '+it.qty+')');return}
+  var r=makeOut(b,L);if(r.err){toast(r.err);return}
+  $('rows_out').innerHTML='';addRow('rows_out');refresh();printInv(r.inv);
+}
+
+/* ---- طلبات الفروع ---- */
+var stLbl={'new':'جديد',approved:'معتمد',rejected:'مرفوض'};
+function updBadge(){var n=ordersCache.filter(function(o){return o.status==='new'}).length;$('ordBadge').textContent=n?'('+n+')':''}
+function loadOrders(quiet){
+  if(!synced){if(!quiet)toast('الربط مع الشيت مش شغال');return}
+  call({action:'getorders',pass:pass}).then(function(r){
+    if(!r.ok){if(!quiet)toast('تعذر تحميل الطلبات');return}
+    ordersCache=r.orders;if(quiet)updBadge();else renderOrders();
+  }).catch(function(){if(!quiet)toast('مفيش اتصال')});
+}
+function renderOrders(){
+  updBadge();var h='';
+  ordersCache.slice(0,60).forEach(function(o){
+    h+='<div class="card" id="o_'+o.id+'" style="'+(o.status==='new'?'border-color:var(--pr)':'')+'"><b>'+esc(o.branch)+'</b> — '+esc(new Date(o.ts).toLocaleString('ar-EG'))+' <span class="'+(o.status==='rejected'?'low':'')+'">['+(stLbl[o.status]||o.status)+']</span>';
+    if(o.note)h+='<div class="note">ملاحظة الفرع: '+esc(o.note)+'</div>';
+    if(o.status==='new'){
+      o.lines.forEach(function(l){
+        var it=findItem(l.name);
+        h+='<div class="row" style="margin-top:6px"><div class="n">'+esc(l.name)+'<div class="note">المتاح: <span class="'+(!it||it.qty<l.qty?'low':'')+'">'+(it?it.qty:'غير موجود')+'</span> '+esc(l.unit||'')+'</div></div><input class="q" type="text" inputmode="decimal" data-n="'+esc(l.name)+'" data-u="'+esc(l.unit||'')+'" data-o="'+l.qty+'" value="'+l.qty+'"></div>';
+      });
+      h+='<p class="note">عدّل الكمية لو لازم (صفر = شيل الصنف)</p><button type="button" class="b g" onclick="approveOrder(\''+o.id+'\')">اعتماد + خصم + طباعة</button> <button type="button" class="b r" onclick="rejectOrder(\''+o.id+'\')">رفض</button>';
+    }else{
+      h+=o.lines.map(function(l){return'<div class="note">'+esc(l.name)+' × '+l.qty+' '+esc(l.unit||'')+'</div>'}).join('');
+      if(o.adminNote)h+='<div class="note">'+esc(o.adminNote)+'</div>';
+      if(o.status==='approved')h+='<div class="note">إذن رقم '+pad6(o.invNo||0)+(o.edited?' (اتعدلت الكميات)':'')+'</div>';
+    }
+    h+='</div>';
+  });
+  $('ordlist').innerHTML=h||'<p class="note">مفيش طلبات</p>';
+}
+function approveOrder(id){
+  var o=ordersCache.find(function(x){return x.id===id});if(!o||o.status!=='new')return;
+  var dup=db.invoices.find(function(i){return i.orderId===id&&!i.cancelled});
+  if(dup){
+    toast('الطلب ده اتعمله إذن قبل كده (#'+pad6(dup.no)+')');
+    call({action:'updateorder',pass:pass,id:id,status:'approved',lines:dup.lines.map(function(l){return{name:l.name,qty:l.qty,unit:l.unit}}),invNo:dup.no,edited:false,adminNote:''}).then(function(){o.status='approved';o.invNo=dup.no;renderOrders()});
+    return;
   }
-  var lines=L.map(function(l){var it=findItem(l.name);it.qty=round(it.qty-l.qty);if(l.unit&&!it.unit)it.unit=l.unit;return{name:it.name,code:it.code,qty:l.qty,unit:l.unit||it.unit||'',note:l.note}});
-  var inv={no:++db.seq,type:'out',party:b,date:new Date().toLocaleString('ar-EG'),d:todayStr(),ts:Date.now(),lines:lines};
-  db.invoices.unshift(inv);
-  if(!save())return;
-  $('rows_out').innerHTML='';addRow('rows_out');refresh();printInv(inv);
+  var L=[],edited=false,err=null;
+  document.querySelectorAll('#o_'+id+' input[data-n]').forEach(function(inp){
+    var q=parseNum(inp.value);
+    if(isNaN(q)||q<0){err='كمية غلط: '+inp.dataset.n;return}
+    if(q!==Number(inp.dataset.o))edited=true;
+    if(q>0)L.push({name:inp.dataset.n,qty:round(q),unit:inp.dataset.u,note:''});
+  });
+  if(err){toast(err);return}
+  if(!L.length){toast('كل الكميات صفر، استخدم رفض');return}
+  var r=makeOut(o.branch,L,id);if(r.err){toast(r.err);return}
+  var inv=r.inv;
+  call({action:'updateorder',pass:pass,id:id,status:'approved',lines:L.map(function(l){return{name:l.name,qty:l.qty,unit:l.unit}}),invNo:inv.no,edited:edited,adminNote:''}).then(function(x){
+    if(x.ok){o.status='approved';o.lines=L;o.invNo=inv.no;o.edited=edited;renderOrders()}else toast('الإذن اتحفظ لكن تعذر تحديث حالة الطلب');
+  }).catch(function(){toast('الإذن اتحفظ لكن تعذر تحديث حالة الطلب')});
+  refresh();printInv(inv);
+}
+function rejectOrder(id){
+  var o=ordersCache.find(function(x){return x.id===id});if(!o||o.status!=='new')return;
+  var why=prompt('سبب الرفض (اختياري):');if(why===null)return;
+  call({action:'updateorder',pass:pass,id:id,status:'rejected',adminNote:why||''}).then(function(x){
+    if(x.ok){o.status='rejected';o.adminNote=why||'';renderOrders()}else toast('تعذر التحديث');
+  }).catch(function(){toast('مفيش اتصال')});
 }
 
 /* ---- فروع ---- */
+function newCode(){return String(Math.floor(1000+Math.random()*9000))}
+function ensureCodes(){var ch=false;db.branches.forEach(function(x){if(!db.codes[x]){db.codes[x]=newCode();ch=true}});return ch}
 function addBranches(){
   $('brtx').value.split('\n').forEach(function(x){x=x.trim();if(x&&db.branches.indexOf(x)<0)db.branches.push(x)});
-  save();$('brtx').value='';refresh();toast('تم');
+  ensureCodes();save();$('brtx').value='';refresh();toast('تم');
 }
-function delBranch(i){if(confirm('حذف الفرع؟')){db.branches.splice(i,1);save();refresh()}}
+function resetCode(i){db.codes[db.branches[i]]=newCode();save();refresh();toast('تم تغيير الكود')}
+function delBranch(i){if(confirm('حذف الفرع؟')){delete db.codes[db.branches[i]];db.branches.splice(i,1);save();refresh()}}
 
 /* ---- طباعة وسجل الفواتير ---- */
 /* الطباعة: بتفتح صفحة منفصلة فيها زرار طباعة (أضمن على الموبايل)، ولو المتصفح منع النافذة بتطبع من نفس الصفحة */
@@ -477,7 +593,7 @@ $('rest').onchange=function(e){
       var d=JSON.parse(r.result);
       if(!d||!Array.isArray(d.items)||!Array.isArray(d.branches)||!Array.isArray(d.invoices))throw 0;
       if(!confirm('سيتم استبدال جميع البيانات الحالية بالنسخة الاحتياطية، هل أنت متأكد؟'))return;
-      db={items:d.items.map(function(i){i.min=Number(i.min)||0;i.qty=Number(i.qty)||0;i.unit=i.unit||'';return i}),branches:d.branches,invoices:d.invoices,seq:Number(d.seq)||1000};
+      var rv=db.rev;db=normDb(d);db.rev=rv;
       save();refresh();toast('تم الاسترجاع بنجاح');
     }catch(x){toast('الملف غير صالح')}
   };
@@ -528,9 +644,12 @@ function refresh(){
   renderStock();renderLog();renderReport();
   $('dl').innerHTML=db.items.map(function(i){return'<option value="'+esc(i.name)+'">'+esc(i.code)+'</option>'}).join('');
   $('brsel').innerHTML=db.branches.length?db.branches.map(function(b){return'<option>'+esc(b)+'</option>'}).join(''):'<option value="">— ضيف فروع الأول —</option>';
-  $('brlist').innerHTML=db.branches.map(function(b,i){return'<div class="row"><div class="n">'+esc(b)+'</div><button type="button" class="b r x" onclick="delBranch('+i+')">×</button></div>'}).join('')||'<p class="note">لا توجد فروع</p>';
+  $('brlist').innerHTML=db.branches.map(function(b,i){return'<div class="row"><div class="n">'+esc(b)+' <b style="color:var(--pr)">'+esc(db.codes[b]||'—')+'</b></div><button type="button" class="b sm s" onclick="resetCode('+i+')">كود جديد</button><button type="button" class="b r x" onclick="delBranch('+i+')">×</button></div>'}).join('')||'<p class="note">لا توجد فروع</p>';
 }
 addRow('rows_in');addRow('rows_out');refresh();
+remoteInit().then(function(){
+  if(synced){if(ensureCodes())save();refresh();loadOrders(true);setInterval(function(){loadOrders(true)},60000)}
+});
 </script>
 </body>
 </html>
