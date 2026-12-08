@@ -11,8 +11,9 @@
 @media (prefers-color-scheme:dark){:root{--bg:#12161b;--card:#1b2129;--tx:#e8edf2;--mu:#93a0ad;--bd:#2d3641}}
 *{box-sizing:border-box}
 body{margin:0;font-family:Tahoma,Arial,sans-serif;background:var(--bg);color:var(--tx);padding-bottom:40px}
-header{background:var(--pr);color:#fff;padding:10px 14px;font-size:18px;font-weight:bold;display:flex;align-items:center;gap:10px}
+header{background:var(--pr);color:#fff;padding:10px 14px;font-size:18px;font-weight:bold;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
 header img{width:38px;height:38px;border-radius:8px}
+header a{color:#fff;font-size:13px;font-weight:normal;margin-right:auto;text-decoration:underline}
 main{padding:12px;max-width:700px;margin:auto}
 .card{background:var(--card);border:1px solid var(--bd);border-radius:10px;padding:12px;margin-bottom:12px}
 h3{margin:0 0 10px;font-size:16px}
@@ -27,7 +28,7 @@ button.g{background:var(--ok)} button.r{background:var(--er)} button.s{backgroun
 </style>
 </head>
 <body>
-<header><img id="hlogo" alt=""><span>Mr.tailor</span><span style="font-weight:normal;font-size:14px;opacity:.9">طلب بضاعة من المخزن</span></header>
+<header><img id="hlogo" alt=""><span>Mr.tailor</span><span style="font-weight:normal;font-size:14px;opacity:.9">طلب بضاعة من المخزن</span><a href="branch-jobs.html">🧥 إرسال شغل عملاء منسّي</a></header>
 <main>
 <div id="login" class="card">
 <h3>دخول الفرع</h3>
@@ -68,7 +69,6 @@ function jsonOf(r){
   });
 }
 function call(o){
-  /* لو الـ POST اتمنع بنجرب GET (للقراءة بس: معلومات الفروع وطلباتي) */
   var ro=o.action==='info'||o.action==='myorders';
   return fetch(API,{method:'POST',body:JSON.stringify(o)}).then(jsonOf).catch(function(e){
     if(!ro)throw e;
@@ -125,7 +125,7 @@ function send(){
   if(!order.length){toast('اضف صنف واحد على الأقل');return}
   if(sending)return;
   sending=true;$('sendBtn').disabled=true;$('sendBtn').textContent='جاري الإرسال...';
-  if(!reqId)reqId='R'+Date.now()+Math.random().toString(36).slice(2,8); /* نفس الرقم لو اتعاد الإرسال، فالمخزن ميسجلش الطلب مرتين */
+  if(!reqId)reqId='R'+Date.now()+Math.random().toString(36).slice(2,8);
   function done(){sending=false;$('sendBtn').disabled=false;$('sendBtn').textContent='إرسال الطلب'}
   call({action:'submit',reqId:reqId,branch:B,code:C,lines:order,note:$('note').value.trim()}).then(function(r){
     done();
