@@ -52,7 +52,7 @@ button.g{background:var(--ok)} button.r{background:var(--er)} button.s{backgroun
 </main>
 <div id="msg"></div>
 <script>
-var API='PUT_API_URL_HERE',B='',C='',jobs=[],tm=null,DAY=86400000;
+var API='https://script.google.com/macros/s/AKfycbxfzSqhvU3VS1I1LM3ZYMbS5GlLVZpgqlLLR373Znb0joR5TW-yrPRDAslZhFWsO1L3/exec',B='',C='',jobs=[],tm=null,DAY=86400000;
 var ST={sent:'⏳ مرسل - مستني استلام الورشة',received:'🧵 في الورشة',ready:'✔️ جاهز في الورشة',returned:'📦 راجع للفرع',done:'تم التسليم للعميل'};
 function $(i){return document.getElementById(i)}
 function esc(s){return String(s==null?'':s).replace(/[&<>'"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
@@ -81,7 +81,7 @@ function enter(auto){
   B=$('br').value;C=$('cd').value.trim();
   if(!B||!C){$('lmsg').textContent='اختار الفرع واكتب الكود';return}
   call({action:'myjobs',branch:B,code:C}).then(function(r){
-    if(!r.ok){$('lmsg').textContent=r.error==='code'?'الكود غلط':(r.error==='locked'?'محاولات غلط كتير، استنى 2 دقيقة':'خطأ: '+r.error);if(auto&&r.error==='code')localStorage.removeItem('bj_c');return}
+    if(!r.ok){$('lmsg').textContent=r.error==='code'?'الكود غلط':(r.error==='locked'?'محاولات غلط كتير، استنى 15 دقيقة':'خطأ: '+r.error);if(auto&&r.error==='code')localStorage.removeItem('bj_c');return}
     localStorage.setItem('bj_b',B);localStorage.setItem('bj_c',C);
     $('login').style.display='none';$('app').style.display='block';$('bn').textContent=B;
     jobs=r.jobs;render();
