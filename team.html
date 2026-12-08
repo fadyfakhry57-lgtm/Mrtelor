@@ -3,396 +3,126 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Mr.tailor - لوحة الفريق</title>
+<title>Mr.tailor - شغل الورشة</title>
 <style>
 :root{--bg:#f4f6f8;--card:#fff;--tx:#1d2733;--mu:#6b7785;--pr:#1f6feb;--ok:#1a8f4c;--er:#d1332e;--wn:#c77700;--bd:#dde2e8}
 @media (prefers-color-scheme:dark){:root{--bg:#12161b;--card:#1b2129;--tx:#e8edf2;--mu:#93a0ad;--bd:#2d3641}}
 *{box-sizing:border-box}
 body{margin:0;font-family:Tahoma,Arial,sans-serif;background:var(--bg);color:var(--tx);padding-bottom:40px}
-header{background:var(--pr);color:#fff;padding:10px 14px;font-size:18px;font-weight:bold;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
-header a{color:#fff;font-size:13px;font-weight:normal;opacity:.9}
-#who{margin-right:auto;font-size:13px;font-weight:normal;cursor:pointer}
-nav{display:flex;overflow-x:auto;background:var(--card);border-bottom:1px solid var(--bd);position:sticky;top:0;z-index:5}
-nav button{flex:1;min-width:90px;padding:12px 8px;border:0;background:none;color:var(--mu);font-size:15px;font-family:inherit;border-bottom:3px solid transparent;cursor:pointer;white-space:nowrap}
-nav button.on{color:var(--pr);border-color:var(--pr);font-weight:bold}
-main{padding:12px;max-width:900px;margin:auto}
+header{background:var(--pr);color:#fff;padding:12px 14px;font-size:18px;font-weight:bold;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+header a{color:#fff;font-size:13px;font-weight:normal;margin-right:auto}
+main{padding:12px;max-width:700px;margin:auto}
 .card{background:var(--card);border:1px solid var(--bd);border-radius:10px;padding:12px;margin-bottom:12px}
 h3{margin:0 0 10px;font-size:16px}
-input,select,textarea{width:100%;padding:10px;border:1px solid var(--bd);border-radius:8px;background:var(--bg);color:var(--tx);font-size:15px;font-family:inherit}
-input[type=checkbox]{width:auto;margin-left:6px}
+input,select{width:100%;padding:10px;border:1px solid var(--bd);border-radius:8px;background:var(--bg);color:var(--tx);font-size:15px;font-family:inherit}
 button.b{padding:10px 14px;border:0;border-radius:8px;background:var(--pr);color:#fff;font-size:15px;font-family:inherit;margin:4px 0;cursor:pointer}
-button.sm{padding:6px 10px;font-size:13px;margin:2px}
+button.sm{padding:6px 10px;font-size:13px}
 button.g{background:var(--ok)} button.r{background:var(--er)} button.s{background:var(--mu)} button.o{background:var(--wn)}
-.row{display:flex;gap:6px;margin-bottom:6px;align-items:center}
-.row>*{flex:1;min-width:0}
-table{width:100%;border-collapse:collapse;font-size:14px;margin-bottom:10px}
-th,td{padding:7px;border-bottom:1px solid var(--bd);text-align:right}
-.low{color:var(--er);font-weight:bold}
-.sec{display:none}.sec.on{display:block}
+.row{display:flex;gap:6px;margin-bottom:6px}.row>*{flex:1;min-width:0}
 .note{color:var(--mu);font-size:13px;margin:4px 0}
-.chk{display:flex;align-items:center;font-size:14px;margin:8px 0;cursor:pointer}
 .tag{display:inline-block;padding:2px 8px;border-radius:10px;font-size:12px;background:var(--bd);margin-left:4px}
 .tag.req{background:var(--er);color:#fff}.tag.old{background:var(--wn);color:#fff}.tag.rdy{background:var(--ok);color:#fff}
-.job{border-right:4px solid var(--bd)}.job.req{border-right-color:var(--er)}.job.sent{border-right-color:var(--pr)}
-body.ro .w{display:none!important}
+.job{border-right:4px solid var(--bd)}.job.ready,.job.returned{border-right-color:var(--ok)}.job.req{border-right-color:var(--er)}
 #msg{position:fixed;bottom:14px;left:14px;right:14px;background:#222;color:#fff;padding:12px;border-radius:8px;display:none;text-align:center;z-index:20}
-#lock{position:fixed;inset:0;background:var(--bg);display:flex;align-items:center;justify-content:center;padding:14px;z-index:40}
-#lock .card{width:100%;max-width:400px;margin:0;text-align:center}
 </style>
 </head>
 <body>
-<header><span>Mr.tailor</span><span style="font-weight:normal;font-size:14px">لوحة الفريق</span><a id="toMain" href="index.html" style="display:none">⬅ نظام المخزن</a><span id="who" onclick="logout()" title="تسجيل خروج"></span></header>
-<nav id="nav"></nav>
+<header><span>🧵 شغل الورشة</span><a href="order.html">🛒 طلب بضاعة من المخزن</a></header>
 <main>
-
-<div class="sec" id="s_job">
-<div class="card w"><h3>🧵 استلام شغل من فرع</h3>
-<select id="jBr" style="margin-bottom:6px"></select>
-<div class="row"><input id="jTk" placeholder="رقم الإيصال"><input id="jCu" placeholder="اسم العميل"></div>
-<div class="row"><input id="jPh" placeholder="تليفون العميل (اختياري)" inputmode="tel"><input id="jPc" placeholder="العدد" value="1" inputmode="numeric" style="max-width:90px"></div>
-<input id="jDs" placeholder="وصف الشغل (مثلاً: جاكيت - تضييق)" style="margin-bottom:6px">
-<input id="jLc" placeholder="مكان التخزين في الورشة (اختياري)" style="margin-bottom:6px">
-<button type="button" class="b g" onclick="jobAddOne()">+ تسجيل الاستلام</button>
-<details style="margin-top:8px"><summary class="note">إضافة بالجملة للفرع المختار (لصق من إكسل)</summary>
-<p class="note">كل سطر: رقم الإيصال ، اسم العميل ، الوصف ، العدد (بين الأعمدة Tab أو ;)</p>
-<textarea id="jBulk" rows="4"></textarea>
-<button type="button" class="b" onclick="jobAddBulk()">إضافة الكل</button></details></div>
-
-<div class="card"><h3>الشغل</h3>
-<div id="jSum" class="note"></div>
-<div class="row"><select id="jFSt" onchange="renderJobs()"></select><select id="jFBr" onchange="renderJobs()"></select></div>
-<input id="jQ" placeholder="بحث: اسم العميل / تليفون / رقم الإيصال / الوصف" oninput="renderJobs()" style="margin-bottom:6px">
-<label class="chk"><input type="checkbox" id="jOld" onchange="renderJobs()"> أقدم من 6 شهور بس</label>
-<button type="button" class="b s" onclick="loadJobs()">تحديث</button>
-<div id="jList"></div>
-<button type="button" class="b w" onclick="printReturn()">🖨️ إذن إرجاع للفرع (للمحدد)</button></div>
+<div id="login" class="card">
+<h3>دخول الفرع</h3>
+<select id="br" style="margin-bottom:8px"></select>
+<input id="cd" placeholder="الكود السري للفرع" inputmode="numeric" style="margin-bottom:8px" onkeydown="if(event.key==='Enter')enter()">
+<button type="button" class="b" onclick="enter()">دخول</button>
+<p class="note" id="lmsg"></p>
 </div>
-
-<div class="sec" id="s_stock">
-<div class="card"><h3>الأرصدة (عرض فقط)</h3>
-<input id="stQ" placeholder="بحث بالاسم أو الكود..." oninput="renderStock()">
-<label class="chk"><input type="checkbox" id="stLow" onchange="renderStock()"> الناقص بس</label>
-<div id="stInfo" class="note"></div>
-<div style="overflow-x:auto"><table id="stTbl"></table></div></div>
+<div id="app" style="display:none">
+<div class="card"><h3>إرسال شغل للورشة — <span id="bn"></span></h3>
+<p class="note">سجّل الشغل هنا قبل ما تبعته مع المندوب، والورشة هتأكد الاستلام.</p>
+<div class="row"><input id="tk" placeholder="رقم الإيصال"><input id="cu" placeholder="اسم العميل"></div>
+<div class="row"><input id="ph" placeholder="تليفون العميل (اختياري)" inputmode="tel"><input id="pc" placeholder="العدد" value="1" inputmode="numeric" style="max-width:90px"></div>
+<input id="ds" placeholder="وصف الشغل (مثلاً: جاكيت - تضييق)" style="margin-bottom:6px">
+<button type="button" class="b g" onclick="send()">إرسال للورشة</button></div>
+<div class="card"><h3>شغل الفرع</h3>
+<input id="q" placeholder="بحث: اسم العميل / تليفون / رقم الإيصال" oninput="render()" style="margin-bottom:6px">
+<div class="row"><select id="st" onchange="render()"><option value="act">الجاري (مفيش رجوع)</option><option value="req">اللي طلبته</option><option value="returned">راجع للفرع</option><option value="all">الكل</option></select><button type="button" class="b s" onclick="load()">تحديث</button></div>
+<div id="list"></div></div>
+<button type="button" class="b r" onclick="logout()">خروج</button>
 </div>
-
-<div class="sec" id="s_inv">
-<div class="card"><h3>الفواتير (عرض فقط)</h3>
-<input id="ivQ" placeholder="بحث برقم الفاتورة / الفرع / المورد / اسم صنف..." oninput="renderInv()" style="margin-bottom:6px">
-<div id="ivList"></div></div>
-</div>
-
-<div class="sec" id="s_rep">
-<div class="card"><h3>📊 تقرير آخر 7 أيام</h3><div id="repBody" style="overflow-x:auto"></div></div>
-</div>
-
-<div class="sec" id="s_usr">
-<div class="card"><h3>👤 المستخدمين والصلاحيات</h3>
-<p class="note"><b>مدير:</b> كل حاجة + المستخدمين. <b>ورشة:</b> يشتغل على الشغل ويشوف الأرصدة. <b>حسابات:</b> أرصدة وفواتير وتقارير (عرض فقط). <b>متابعة:</b> يشوف كل حاجة بدون تعديل (لصاحب الشركة).</p>
-<div class="row"><input id="uU" placeholder="اسم الدخول (إنجليزي بدون مسافات)" autocapitalize="none"><input id="uN" placeholder="الاسم"></div>
-<div class="row"><select id="uR"><option value="workshop">ورشة</option><option value="accountant">حسابات</option><option value="viewer">متابعة (صاحب الشركة)</option><option value="manager">مدير</option></select><input id="uP" type="password" placeholder="كلمة السر (6 على الأقل)"></div>
-<button type="button" class="b g" onclick="saveUser()">حفظ المستخدم</button>
-<p class="note">لو الاسم موجود، بيتعدّل الدور (وكلمة السر لو كتبتها).</p></div>
-<div class="card"><h3>المستخدمين</h3><div id="uList"></div></div>
-</div>
-
-<div class="sec" id="s_log">
-<div class="card"><h3>سجل النشاط (آخر 200)</h3><button type="button" class="b s" onclick="loadLog()">تحديث</button><div style="overflow-x:auto"><table id="lgTbl"></table></div></div>
-</div>
-
 </main>
-<div id="lock"><div class="card"><h3>Mr.tailor - لوحة الفريق</h3><p class="note" id="lM">سجّل الدخول</p>
-<input id="lU" placeholder="اسم المستخدم (سيبه فاضي لو بتدخل بكلمة سر المدير)" autocapitalize="none" style="margin-bottom:8px">
-<input id="lP" type="password" placeholder="كلمة السر" style="margin-bottom:8px" onkeydown="if(event.key==='Enter')doLogin()">
-<button type="button" class="b" onclick="doLogin()">دخول</button></div></div>
 <div id="msg"></div>
 <script>
-var API='PUT_API_URL_HERE';
-var ST={sent:'⏳ مرسل (مستني استلام)',received:'🧵 في الورشة',ready:'✔️ جاهز',returned:'📦 راجع للفرع',done:'تم التسليم للعميل'};
-var ROLE_NAME={manager:'مدير',workshop:'ورشة',accountant:'حسابات',viewer:'متابعة'};
-var TABS={job:'🧵 الورشة',stock:'الأرصدة',inv:'الفواتير',rep:'التقرير',usr:'المستخدمين',log:'السجل'};
-var ROLE_TABS={manager:['job','stock','inv','rep','usr','log'],workshop:['job','stock'],accountant:['stock','inv','rep'],viewer:['job','stock','inv','rep','log']};
-var DAY=86400000;
-var cu=localStorage.getItem('tm_u')||'',cp=localStorage.getItem('tm_p')||'',role='',myName='';
-var V=null,jobs=[],users=[],tm=null,polling=null;
+var API='https://script.google.com/macros/s/AKfycbxfzSqhvU3VS1I1LM3ZYMbS5GlLVZpgqlLLR373Znb0joR5TW-yrPRDAslZhFWsO1L3/exec',B='',C='',jobs=[],tm=null,DAY=86400000;
+var ST={sent:'⏳ مرسل - مستني استلام الورشة',received:'🧵 في الورشة',ready:'✔️ جاهز في الورشة',returned:'📦 راجع للفرع',done:'تم التسليم للعميل'};
 function $(i){return document.getElementById(i)}
 function esc(s){return String(s==null?'':s).replace(/[&<>'"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
 function norm(s){return String(s==null?'':s).toLowerCase().replace(/[أإآ]/g,'ا').replace(/ة/g,'ه').replace(/ى/g,'ي').replace(/\s+/g,' ').trim()}
 function toast(t){var m=$('msg');m.textContent=t;m.style.display='block';clearTimeout(tm);tm=setTimeout(function(){m.style.display='none'},3200)}
-function pad6(n){return String(n).padStart(6,'0')}
-function canJob(){return role==='manager'||role==='workshop'}
+function why(e){return typeof e==='string'?e:(e&&e.message)||''}
 function call(o){
-  o.user=cu;o.pass=cp;
-  return fetch(API,{method:'POST',body:JSON.stringify(o)}).then(function(r){return r.text()}).then(function(t){
-    try{return JSON.parse(t)}catch(e){throw new Error('رد غير صحيح من السكريبت - اتأكد إن النشر Who has access = Anyone')}
+  var ro=o.action==='info'||o.action==='myjobs';
+  return fetch(API,{method:'POST',body:JSON.stringify(o)}).then(function(r){return r.json()}).catch(function(e){
+    if(!ro)throw e;
+    return fetch(API+'?q='+encodeURIComponent(JSON.stringify(o))).then(function(r){return r.json()});
   });
 }
-var ERR={pass:'اسم المستخدم أو كلمة السر غلط',locked:'محاولات غلط كتير، استنى 15 دقيقة',setpass:'لازم تغيّر ADMIN_PASS في السكريبت وتعمل Deploy > New version',forbidden:'مالكش صلاحية للحاجة دي',nodb:'بيانات المخزن مش موجودة في الشيت',badname:'اسم الدخول إنجليزي من 3 حروف أو أكتر',shortpass:'كلمة السر 6 حروف على الأقل',needpass:'اكتب كلمة سر للمستخدم الجديد',nocustomer:'اكتب اسم العميل',badbranch:'الفرع مش معروف',notfound:'مش موجود'};
-function eMsg(r){return ERR[r.error]||('خطأ: '+r.error)}
-
-/* ---- الدخول ---- */
-function doLogin(){
-  if(API.indexOf('PUT_')===0){$('lM').textContent='رابط السكريبت لسه مش متظبط في الملف';return}
-  cu=$('lU').value.trim().toLowerCase();cp=$('lP').value;
-  if(!cp){$('lM').textContent='اكتب كلمة السر';return}
-  login();
+function init(){
+  if(API.indexOf('PUT_')===0){$('lmsg').textContent='رابط السكريبت لسه مش متظبط في الملف';return}
+  $('lmsg').textContent='جاري التحميل...';
+  call({action:'info'}).then(function(r){
+    if(!r.ok)throw (r.error||'رد غير صحيح');
+    $('br').innerHTML=r.branches.map(function(b){return'<option>'+esc(b)+'</option>'}).join('')||'<option value="">لا توجد فروع</option>';
+    $('lmsg').textContent='';
+    var sb=localStorage.getItem('bj_b'),sc=localStorage.getItem('bj_c');
+    if(sb&&sc){$('br').value=sb;$('cd').value=sc;enter(true)}
+  }).catch(function(e){$('lmsg').textContent='تعذر الاتصال'+(why(e)?' ('+why(e)+')':'')});
 }
-function login(){
-  $('lM').textContent='جاري الدخول...';
-  call({action:'login'}).then(function(r){
-    if(!r.ok){$('lM').textContent=eMsg(r);$('lock').style.display='flex';localStorage.removeItem('tm_p');return}
-    localStorage.setItem('tm_u',cu);localStorage.setItem('tm_p',cp);
-    role=r.role;myName=r.name;start();
-  }).catch(function(e){$('lock').style.display='flex';$('lM').textContent='مفيش اتصال: '+(e&&e.message||'')});
+function enter(auto){
+  B=$('br').value;C=$('cd').value.trim();
+  if(!B||!C){$('lmsg').textContent='اختار الفرع واكتب الكود';return}
+  call({action:'myjobs',branch:B,code:C}).then(function(r){
+    if(!r.ok){$('lmsg').textContent=r.error==='code'?'الكود غلط':(r.error==='locked'?'محاولات غلط كتير، استنى 15 دقيقة':'خطأ: '+r.error);if(auto&&r.error==='code')localStorage.removeItem('bj_c');return}
+    localStorage.setItem('bj_b',B);localStorage.setItem('bj_c',C);
+    $('login').style.display='none';$('app').style.display='block';$('bn').textContent=B;
+    jobs=r.jobs;render();
+  }).catch(function(e){$('lmsg').textContent='مفيش اتصال'+(why(e)?' ('+why(e)+')':'')});
 }
-function logout(){if(confirm('تسجيل خروج؟')){localStorage.removeItem('tm_p');localStorage.removeItem('tm_u');location.reload()}}
-function start(){
-  $('lock').style.display='none';
-  $('who').textContent=myName+' ('+(ROLE_NAME[role]||role)+') ✕';
-  document.body.classList.toggle('ro',!canJob());
-  $('toMain').style.display=role==='manager'?'':'none';
-  var ok=ROLE_TABS[role]||[];
-  $('nav').innerHTML=ok.map(function(t){return'<button type="button" data-t="'+t+'" onclick="goTab(\''+t+'\')">'+TABS[t]+(t==='job'?' <span id="jBadge" class="low"></span>':'')+'</button>'}).join('');
-  goTab(ok[0]);
-  loadView();
-  if(ok.indexOf('job')>=0)loadJobs(true);
-  clearInterval(polling);polling=setInterval(function(){loadView(true);if(ok.indexOf('job')>=0)loadJobs(true)},60000);
+function logout(){localStorage.removeItem('bj_c');location.reload()}
+function load(){call({action:'myjobs',branch:B,code:C}).then(function(r){if(r.ok){jobs=r.jobs;render()}else toast('تعذر التحديث')}).catch(function(){toast('مفيش اتصال')})}
+function send(){
+  var cu=$('cu').value.trim();
+  if(!cu){toast('اكتب اسم العميل');return}
+  call({action:'jobsubmit',branch:B,code:C,ticket:$('tk').value.trim(),customer:cu,phone:$('ph').value.trim(),pieces:$('pc').value,desc:$('ds').value.trim()}).then(function(r){
+    if(r.ok){jobs.unshift(r.job);$('tk').value=$('cu').value=$('ph').value=$('ds').value='';$('pc').value='1';render();toast('✅ اتسجّل، ابعته مع المندوب')}
+    else toast(r.error==='code'?'الكود غلط':'تعذر الإرسال: '+(r.error||''))
+  }).catch(function(e){toast('مفيش اتصال، حاول تاني'+(why(e)?' ('+why(e)+')':''))});
 }
-function goTab(t){
-  document.querySelectorAll('.sec').forEach(function(s){s.classList.remove('on')});
-  $('s_'+t).classList.add('on');
-  document.querySelectorAll('#nav button').forEach(function(b){b.classList.toggle('on',b.dataset.t===t)});
-  if(t==='job')renderJobs();
-  if(t==='usr')loadUsers();
-  if(t==='log')loadLog();
-  if(t==='stock')renderStock();if(t==='inv')renderInv();if(t==='rep')renderRep();
+function reqBack(id){
+  var n=prompt('ملاحظة للورشة (اختياري، مثلاً: العميل جاي بكرة):','');if(n===null)return;
+  call({action:'jobreq',branch:B,code:C,id:id,note:n}).then(function(r){
+    if(r.ok){var i=jobs.findIndex(function(j){return j.id===id});if(i>=0)jobs[i]=r.job;render();toast('✅ اتبعت طلبك للورشة')}
+    else toast(r.error==='already'?'الشغل ده راجع للفرع بالفعل':'تعذر الإرسال: '+(r.error||''))
+  }).catch(function(){toast('مفيش اتصال')});
 }
-
-/* ---- بيانات المخزن (عرض) ---- */
-function loadView(quiet){
-  call({action:'view'}).then(function(r){
-    if(!r.ok){if(!quiet)toast(eMsg(r));return}
-    V=r;fillBranches();renderStock();renderInv();renderRep();
-  }).catch(function(){if(!quiet)toast('مفيش اتصال')});
-}
-function fillBranches(){
-  var b=V&&V.branches||[],opt=b.map(function(x){return'<option>'+esc(x)+'</option>'}).join('');
-  var cur=$('jBr').value;$('jBr').innerHTML=opt;if(cur)$('jBr').value=cur;
-  var f=$('jFBr').value;$('jFBr').innerHTML='<option value="*">كل الفروع</option>'+opt;if(f)$('jFBr').value=f;
-  if(!$('jFSt').options.length){
-    $('jFSt').innerHTML='<option value="act">الشغل الجاري</option><option value="sent">مستني استلام</option><option value="received">في الورشة</option><option value="ready">جاهز</option><option value="req">الفرع طلبه</option><option value="returned">راجع للفرع</option><option value="done">تم التسليم</option><option value="all">الكل</option>';
-  }
-}
-function renderStock(){
-  if(!V)return;
-  var q=norm($('stQ').value),low=$('stLow').checked,n=0,h='<tr><th>الكود</th><th>الصنف</th><th>الرصيد</th><th>الوحدة</th><th>الحد الأدنى</th></tr>';
-  var items=V.items.filter(function(i){
-    var isLow=i.qty<=0||(i.min>0&&i.qty<i.min);
-    if(low&&!isLow)return false;
-    return !q||norm(i.name+' '+i.code).indexOf(q)>=0;
-  });
-  items.slice(0,500).forEach(function(i){
-    var isLow=i.qty<=0||(i.min>0&&i.qty<i.min);
-    h+='<tr><td>'+esc(i.code)+'</td><td>'+esc(i.name)+'</td><td class="'+(isLow?'low':'')+'">'+i.qty+'</td><td>'+esc(i.unit)+'</td><td>'+(i.min||'—')+'</td></tr>';
-  });
-  $('stTbl').innerHTML=h;
-  $('stInfo').textContent='عدد الأصناف: '+items.length+(items.length>500?' (معروض أول 500، استخدم البحث)':'')+' — آخر تحديث للبيانات: رقم '+V.rev;
-}
-function renderInv(){
-  if(!V)return;
-  var q=norm($('ivQ').value),h='',n=0;
-  V.invoices.forEach(function(v){
-    if(n>=100)return;
-    var lab=v.type==='in'?'وارد':'صرف';
-    var hay=pad6(v.no)+' '+lab+' '+v.party+' '+v.lines.map(function(l){return l.name+' '+(l.code||'')}).join(' ');
-    if(q&&norm(hay).indexOf(q)<0)return;
-    n++;
-    var rows=v.lines.map(function(l){return'<tr><td>'+esc(l.code||'')+'</td><td>'+esc(l.name)+'</td><td>'+(l.qty>0?l.qty+' '+esc(l.unit||''):'غير متاح')+'</td><td>'+esc(l.note||'')+'</td></tr>'}).join('');
-    h+='<details class="card" style="padding:8px"><summary><span class="'+(v.cancelled?'low':'')+'">'+(v.type==='in'?'📥':'📤')+' '+lab+' '+pad6(v.no)+' — '+esc(v.party)+'</span> <span class="note">'+esc(v.d||v.date||'')+(v.cancelled?' (ملغاة)':'')+(v.edited?' (معدّلة)':'')+(v.by?' — '+esc(v.by):'')+'</span></summary>'+(v.supInv?'<div class="note">فاتورة المورد: '+esc(v.supInv)+' '+esc(v.supDate||'')+'</div>':'')+'<table><tr><th>الكود</th><th>الصنف</th><th>الكمية</th><th>ملاحظات</th></tr>'+rows+'</table></details>';
-  });
-  $('ivList').innerHTML=h||'<p class="note">لا توجد فواتير</p>';
-}
-function renderRep(){
-  if(!V)return;
-  var from=Date.now()-7*DAY,agg={},short=V.items.filter(function(i){return i.qty<=0||(i.min>0&&i.qty<i.min)}).map(function(i){return{name:i.name,qty:i.qty,min:i.min,need:i.min>0?Math.max(0,Math.round((i.min-i.qty)*100)/100):0}}).sort(function(a,b){return b.need-a.need||a.qty-b.qty});
-  var byCode={},byName={};V.items.forEach(function(i){if(i.code)byCode[i.code]=i;byName[norm(i.name)]=i});
-  V.invoices.forEach(function(v){
-    if(v.cancelled||!v.ts||v.ts<from)return;
-    v.lines.forEach(function(l){
-      if(!(l.qty>0))return;
-      var it=(l.code&&byCode[l.code])||byName[norm(l.name)],k=it?it.name:l.name;
-      if(!agg[k])agg[k]={name:k,inn:0,out:0,bal:it?it.qty:0};
-      if(v.type==='in')agg[k].inn+=l.qty;else agg[k].out+=l.qty;
-    });
-  });
-  var mv=Object.keys(agg).map(function(k){return agg[k]}).sort(function(a,b){return b.out-a.out});
-  var h='<h3>⚠️ الأصناف الناقصة ('+short.length+')</h3>';
-  h+=short.length?'<table><tr><th>الصنف</th><th>الرصيد</th><th>الحد الأدنى</th><th>المطلوب</th></tr>'+short.slice(0,300).map(function(s){return'<tr><td>'+esc(s.name)+'</td><td class="low">'+s.qty+'</td><td>'+(s.min||'—')+'</td><td><b>'+(s.need||'—')+'</b></td></tr>'}).join('')+'</table>':'<p class="note">مفيش أصناف ناقصة ✅</p>';
-  h+='<h3>حركة الأسبوع</h3>';
-  h+=mv.length?'<table><tr><th>الصنف</th><th>وارد</th><th>صرف</th><th>الرصيد</th></tr>'+mv.map(function(m){return'<tr><td>'+esc(m.name)+'</td><td>'+m.inn+'</td><td>'+m.out+'</td><td>'+m.bal+'</td></tr>'}).join('')+'</table>':'<p class="note">مفيش حركة مسجلة.</p>';
-  $('repBody').innerHTML=h;
-}
-
-/* ---- الورشة ---- */
-function jAge(j){return Math.floor((Date.now()-(j.recv||j.ts))/DAY)}
-function isReq(j){return j.req&&(j.status==='sent'||j.status==='received'||j.status==='ready')}
-function loadJobs(quiet){
-  call({action:'getjobs'}).then(function(r){
-    if(!r.ok){if(!quiet)toast(eMsg(r));return}
-    jobs=r.jobs;updJBadge();if($('s_job').classList.contains('on')&&!quiet)renderJobs();else if(quiet&&$('s_job').classList.contains('on')&&!document.querySelector('#jList input:focus'))renderJobs();
-  }).catch(function(){if(!quiet)toast('مفيش اتصال')});
-}
-function updJBadge(){var n=jobs.filter(function(j){return j.status==='sent'||isReq(j)}).length,b=$('jBadge');if(b)b.textContent=n?'('+n+')':''}
-function renderJobs(){
-  if(!$('jFSt').options.length)fillBranches();
-  var st=$('jFSt').value||'act',br=$('jFBr').value||'*',q=norm($('jQ').value),old=$('jOld').checked;
-  var checked={};document.querySelectorAll('.jsel:checked').forEach(function(c){checked[c.dataset.id]=1});
-  var act=jobs.filter(function(j){return j.status==='sent'||j.status==='received'||j.status==='ready'});
-  $('jSum').innerHTML='عندنا في الورشة: <b>'+act.filter(function(j){return j.status!=='sent'}).length+'</b> — جاهز: <b>'+jobs.filter(function(j){return j.status==='ready'}).length+'</b> — مستني استلام: <b>'+jobs.filter(function(j){return j.status==='sent'}).length+'</b> — <span class="low">الفرع طلبها: '+jobs.filter(isReq).length+'</span> — أقدم من 6 شهور: <b>'+act.filter(function(j){return jAge(j)>=180}).length+'</b>';
+function render(){
+  var q=norm($('q').value),st=$('st').value;
   var list=jobs.filter(function(j){
-    if(br!=='*'&&j.branch!==br)return false;
-    if(st==='act'){if(j.status!=='sent'&&j.status!=='received'&&j.status!=='ready')return false}
-    else if(st==='req'){if(!isReq(j))return false}
-    else if(st!=='all'&&j.status!==st)return false;
-    if(old&&(jAge(j)<180||(j.status==='returned'||j.status==='done')))return false;
-    if(q&&norm([j.ticket,j.customer,j.phone,j.desc,j.branch,j.loc].join(' ')).indexOf(q)<0)return false;
-    return true;
-  }).sort(function(a,b){return(isReq(b)?1:0)-(isReq(a)?1:0)||(isReq(a)&&isReq(b)?a.req-b.req:0)});
-  var h='';
-  list.slice(0,150).forEach(function(j){
-    var age=jAge(j),ac='',live=j.status==='sent'||j.status==='received'||j.status==='ready';
-    var btn='';
-    if(canJob()){
-      if(j.status==='sent')btn+='<button type="button" class="b sm g" onclick="jobSet(\''+j.id+'\',\'received\')">استلام</button>';
-      if(j.status==='received')btn+='<button type="button" class="b sm g" onclick="jobSet(\''+j.id+'\',\'ready\')">جاهز</button>';
-      if(j.status==='received'||j.status==='ready')btn+='<button type="button" class="b sm o" onclick="jobSet(\''+j.id+'\',\'returned\')">إرجاع للفرع</button>';
-      if(j.status==='returned')btn+='<button type="button" class="b sm g" onclick="jobSet(\''+j.id+'\',\'done\')">تم التسليم للعميل</button>';
-      btn+='<button type="button" class="b sm s" onclick="jobEdit(\''+j.id+'\')">تعديل</button>';
-      if(role==='manager')btn+='<button type="button" class="b sm r" onclick="jobDel(\''+j.id+'\')">حذف</button>';
-    }
-    h+='<div class="card job '+(isReq(j)?'req':j.status)+'" style="padding:8px">'+
-      (canJob()&&(j.status==='received'||j.status==='ready')?'<label class="chk" style="margin:0 0 4px"><input type="checkbox" class="jsel" data-id="'+j.id+'" data-br="'+esc(j.branch)+'"'+(checked[j.id]?' checked':'')+'> تحديد للإرجاع</label>':'')+
-      '<b>'+esc(j.ticket||'بدون رقم')+' — '+esc(j.customer)+'</b>'+(j.phone?' <a href="tel:'+esc(j.phone)+'">'+esc(j.phone)+'</a>':'')+
-      '<div class="note">'+esc(j.branch)+' · '+esc(j.desc||'')+' · '+j.pieces+' قطعة'+(j.loc?' · 📍'+esc(j.loc):'')+'</div>'+
-      '<div><span class="tag'+(j.status==='ready'?' rdy':'')+'">'+ST[j.status]+'</span>'+(live&&age>=180?'<span class="tag old">⏳ من '+age+' يوم</span>':(live?'<span class="note">من '+age+' يوم</span>':''))+'</div>'+
-      (isReq(j)?'<div class="low">🔔 الفرع طلبها'+(j.reqNote?': '+esc(j.reqNote):'')+' — جهّزها وابعتها للفرع</div>':'')+
-      (j.note?'<div class="note">ملاحظة: '+esc(j.note)+'</div>':'')+
-      '<div>'+btn+'</div></div>';
+    var live=j.status==='sent'||j.status==='received'||j.status==='ready';
+    if(st==='act'&&!live)return false;
+    if(st==='req'&&!(j.req&&live))return false;
+    if(st==='returned'&&j.status!=='returned')return false;
+    return !q||norm([j.ticket,j.customer,j.phone,j.desc].join(' ')).indexOf(q)>=0;
   });
-  $('jList').innerHTML=h||'<p class="note">مفيش شغل بالفلتر ده</p>';
+  $('list').innerHTML=list.slice(0,150).map(function(j){
+    var live=j.status==='sent'||j.status==='received'||j.status==='ready',age=Math.floor((Date.now()-(j.recv||j.ts))/DAY);
+    return'<div class="card job '+(j.req&&live?'req':j.status)+'" style="padding:8px"><b>'+esc(j.ticket||'بدون رقم')+' — '+esc(j.customer)+'</b>'+(j.phone?' <span class="note">'+esc(j.phone)+'</span>':'')+
+      '<div class="note">'+esc(j.desc)+' · '+j.pieces+' قطعة</div>'+
+      '<div><span class="tag'+(j.status==='ready'||j.status==='returned'?' rdy':'')+'">'+ST[j.status]+'</span>'+(live?'<span class="note">من '+age+' يوم</span>':'')+'</div>'+
+      (j.req&&live?'<div class="note" style="color:var(--er)">🔔 طلبتها من الورشة'+(j.reqNote?': '+esc(j.reqNote):'')+' — مستني الإرجاع</div>':'')+
+      (live&&!j.req?'<button type="button" class="b sm o" onclick="reqBack(\''+j.id+'\')">العميل طلب شغله — ابعتوه</button>':'')+'</div>';
+  }).join('')||'<p class="note">مفيش شغل بالفلتر ده</p>';
 }
-function jobById(id){return jobs.find(function(j){return j.id===id})}
-function jobUp(id,f,ok){
-  return call({action:'jobupdate',id:id,f:f}).then(function(r){
-    if(!r.ok){toast(eMsg(r));return false}
-    var i=jobs.findIndex(function(j){return j.id===id});if(i>=0)jobs[i]=r.job;
-    updJBadge();renderJobs();if(ok)toast(ok);return true;
-  }).catch(function(){toast('مفيش اتصال');return false});
-}
-function jobSet(id,st){
-  var f={status:st};
-  if(st==='received'){var l=prompt('مكان التخزين في الورشة (اختياري):','');if(l===null)return;if(l)f.loc=l}
-  if(st==='returned'&&!confirm('تعليم الشغل ده راجع للفرع؟ (الأفضل تطبع إذن الإرجاع الأول)'))return;
-  jobUp(id,f,'تم');
-}
-function jobEdit(id){
-  var j=jobById(id);if(!j)return;
-  var c=prompt('اسم العميل:',j.customer);if(c===null)return;
-  var p=prompt('التليفون:',j.phone);if(p===null)return;
-  var d=prompt('وصف الشغل:',j.desc);if(d===null)return;
-  var l=prompt('مكان التخزين:',j.loc);if(l===null)return;
-  var n=prompt('ملاحظات:',j.note);if(n===null)return;
-  jobUp(id,{customer:c,phone:p,desc:d,loc:l,note:n},'تم التعديل');
-}
-function jobDel(id){
-  var j=jobById(id);if(!j||!confirm('حذف شغل '+j.customer+' نهائيًا؟'))return;
-  call({action:'jobdel',id:id}).then(function(r){if(r.ok){jobs=jobs.filter(function(x){return x.id!==id});updJBadge();renderJobs()}else toast(eMsg(r))});
-}
-function jobAddOne(){
-  var f={branch:$('jBr').value,ticket:$('jTk').value.trim(),customer:$('jCu').value.trim(),phone:$('jPh').value.trim(),pieces:$('jPc').value,desc:$('jDs').value.trim(),loc:$('jLc').value.trim()};
-  if(!f.branch){toast('اختار الفرع');return}
-  if(!f.customer){toast('اكتب اسم العميل');return}
-  var o=f;o.action='jobadd';
-  call(o).then(function(r){
-    if(!r.ok){toast(eMsg(r));return}
-    jobs.unshift(r.job);$('jTk').value=$('jCu').value=$('jPh').value=$('jDs').value=$('jLc').value='';$('jPc').value='1';
-    updJBadge();renderJobs();toast('تم تسجيل الاستلام');
-  }).catch(function(){toast('مفيش اتصال')});
-}
-function jobAddBulk(){
-  var br=$('jBr').value,rows=[];
-  $('jBulk').value.split('\n').forEach(function(l){
-    if(!l.trim())return;
-    var p=l.indexOf('\t')>=0?l.split('\t'):l.split(/;|،/);
-    if(p.length<2)return;
-    rows.push({ticket:(p[0]||'').trim(),customer:(p[1]||'').trim(),desc:(p[2]||'').trim(),pieces:parseInt(p[3],10)||1});
-  });
-  if(!br||!rows.length){toast('مفيش سطور صالحة');return}
-  call({action:'jobaddmany',branch:br,rows:rows}).then(function(r){
-    if(!r.ok){toast(eMsg(r));return}
-    $('jBulk').value='';toast('تمت إضافة '+r.count+' شغل');loadJobs();
-  }).catch(function(){toast('مفيش اتصال')});
-}
-
-/* ---- الطباعة ---- */
-var PCSS='body{font-family:Tahoma,Arial,sans-serif;margin:0;padding:16px;color:#000;background:#fff;font-size:13px;-webkit-print-color-adjust:exact;print-color-adjust:exact}.hd{display:flex;justify-content:space-between;align-items:flex-start;border-bottom:2px solid #444;padding-bottom:6px}.hd .l{direction:ltr;text-align:left;font-weight:bold;font-size:18px}.hd .c{text-align:center;font-weight:bold;font-size:16px}.hd .r{font-weight:bold;font-size:20px}.small{font-size:11px;font-weight:normal}.tt{text-align:center;margin:16px 0 8px;font-size:17px;font-weight:bold}.ln{display:flex;gap:8px;align-items:flex-end;margin:8px 0}.dot{flex:1;border-bottom:1px dotted #000;min-height:18px;padding:0 6px}table{width:100%;border-collapse:collapse;margin-top:10px;border:1.5px solid #000}th{background:#d9d9d9;border:1px solid #000;padding:8px}td{border:1px solid #000;border-bottom:1px dotted #555;height:26px;padding:2px 6px}tr{page-break-inside:avoid}.sg{display:flex;gap:14px;margin-top:26px;page-break-inside:avoid}.sg>div{flex:1}.sg b{text-decoration:underline;display:block;margin-bottom:6px}.bar{padding:10px;text-align:center;background:#eee}.bar button{font-size:18px;padding:10px 22px;border:0;border-radius:8px;background:#1f6feb;color:#fff}@media print{.bar{display:none}}@page{size:A4;margin:10mm}';
-function openPrint(body){
-  var w=null;try{w=window.open('','_blank')}catch(e){}
-  if(!w){toast('اسمح للنوافذ المنبثقة عشان الطباعة');return false}
-  w.document.open();
-  w.document.write('<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>طباعة</title><style>'+PCSS+'</style></head><body onload="setTimeout(function(){window.print()},600)"><div class="bar"><button type="button" onclick="window.print()">🖨️ طباعة / حفظ PDF</button></div>'+body+'</body></html>');
-  w.document.close();return true;
-}
-function printReturn(){
-  var sel=[].slice.call(document.querySelectorAll('.jsel:checked')).map(function(c){return jobById(c.dataset.id)}).filter(Boolean);
-  if(!sel.length){toast('حدد الشغل اللي هيترجّع الأول (الجاهز أو اللي في الورشة)');return}
-  var brs={};sel.forEach(function(j){brs[j.branch]=1});
-  if(Object.keys(brs).length>1){toast('اختار شغل فرع واحد في الإذن الواحد');return}
-  var br=sel[0].branch,tot=0;
-  var tr=sel.map(function(j,i){tot+=j.pieces;return'<tr><td style="text-align:center">'+(i+1)+'</td><td>'+esc(j.ticket)+'</td><td>'+esc(j.customer)+(j.phone?'<br><span class="small">'+esc(j.phone)+'</span>':'')+'</td><td>'+esc(j.desc)+'</td><td style="text-align:center">'+j.pieces+'</td><td>'+esc(j.note)+'</td></tr>'}).join('');
-  for(var k=sel.length;k<12;k++)tr+='<tr><td>&nbsp;</td><td></td><td></td><td></td><td></td><td></td></tr>';
-  var d=new Date(),ds=d.getDate()+' / '+(d.getMonth()+1)+' / '+d.getFullYear();
-  var sg=['أمين المخزن / الورشة','المستلم (الفرع)','يعتمد'].map(function(t){return'<div><b>'+t+' :</b><div class="ln"><span>الاسم :</span><span class="dot"></span></div><div class="ln"><span>التوقيع :</span><span class="dot"></span></div></div>'}).join('');
-  var html='<div class="hd"><div class="r">أتيليه<div class="small">شركة أتيليه ش.ذ.م</div></div><div class="c">Mr.tailor<div class="small">Atelier Tailors - ATLRS.co L.L.C</div></div><div class="l">ATLRS<div class="small">ATLRS.Co L.L.C</div></div></div><div class="tt">إذن إرجاع شغل للفرع</div><div class="ln"><span>التاريخ : '+ds+'</span></div><div class="ln"><span>الفرع :</span><span class="dot">'+esc(br)+'</span></div><table><tr><th style="width:6%">م</th><th style="width:14%">رقم الإيصال</th><th style="width:24%">العميل</th><th>الوصف</th><th style="width:9%">العدد</th><th style="width:20%">ملاحظات</th></tr>'+tr+'<tr><th colspan="4">إجمالي القطع</th><th>'+tot+'</th><th></th></tr></table><div class="sg">'+sg+'</div>';
-  if(!openPrint(html))return;
-  setTimeout(function(){
-    if(!confirm('اتبعت الشغل ده ('+sel.length+') للفرع؟ هيتعلّم "راجع للفرع" وطلبات الفرع بتتقفل.'))return;
-    var p=Promise.resolve();
-    sel.forEach(function(j){p=p.then(function(){return call({action:'jobupdate',id:j.id,f:{status:'returned'}}).then(function(r){if(r.ok){var i=jobs.findIndex(function(x){return x.id===j.id});if(i>=0)jobs[i]=r.job}})})});
-    p.then(function(){updJBadge();renderJobs();toast('تم تعليم الشغل راجع للفرع')}).catch(function(){toast('مفيش اتصال، اتأكد من الحالة')});
-  },1500);
-}
-
-/* ---- المستخدمين والسجل ---- */
-function loadUsers(){
-  call({action:'listusers'}).then(function(r){if(r.ok){users=r.users;renderUsers()}else toast(eMsg(r))}).catch(function(){toast('مفيش اتصال')});
-}
-function renderUsers(){
-  $('uList').innerHTML=users.map(function(u){
-    return'<div class="row" style="flex-wrap:wrap"><div style="flex:3 1 160px"><b>'+esc(u.name||u.username)+'</b> <span class="note">('+esc(u.username)+')</span><div class="note">'+(ROLE_NAME[u.role]||u.role)+(u.active?'':' — <span class="low">معطّل</span>')+'</div></div>'+
-      '<div style="flex:2 1 200px"><button type="button" class="b sm s" onclick="newPass(\''+esc(u.username)+'\')">كلمة سر جديدة</button><button type="button" class="b sm o" onclick="togUser(\''+esc(u.username)+'\','+(u.active?'false':'true')+')">'+(u.active?'تعطيل':'تفعيل')+'</button><button type="button" class="b sm r" onclick="delUser(\''+esc(u.username)+'\')">حذف</button></div></div>';
-  }).join('')||'<p class="note">لسه مفيش مستخدمين. أنت داخل بكلمة سر المدير.</p>';
-}
-function saveUser(){
-  var u={username:$('uU').value.trim().toLowerCase(),name:$('uN').value.trim(),role:$('uR').value,password:$('uP').value};
-  call({action:'saveuser',u:u}).then(function(r){
-    if(r.ok){$('uU').value=$('uN').value=$('uP').value='';toast('تم الحفظ');loadUsers()}else toast(eMsg(r));
-  }).catch(function(){toast('مفيش اتصال')});
-}
-function newPass(un){
-  var p=prompt('كلمة السر الجديدة لـ '+un+' (6 على الأقل):');if(!p)return;
-  call({action:'saveuser',u:{username:un,password:p}}).then(function(r){toast(r.ok?'تم تغيير كلمة السر':eMsg(r))});
-}
-function togUser(un,a){call({action:'saveuser',u:{username:un,active:a}}).then(function(r){if(r.ok)loadUsers();else toast(eMsg(r))})}
-function delUser(un){if(!confirm('حذف المستخدم '+un+'؟'))return;call({action:'deluser',username:un}).then(function(r){if(r.ok)loadUsers();else toast(eMsg(r))})}
-function loadLog(){
-  call({action:'getlog'}).then(function(r){
-    if(!r.ok){toast(eMsg(r));return}
-    $('lgTbl').innerHTML='<tr><th>الوقت</th><th>المستخدم</th><th>الإجراء</th><th>تفاصيل</th></tr>'+r.log.map(function(l){return'<tr><td>'+esc(new Date(l.ts).toLocaleString('ar-EG'))+'</td><td>'+esc(l.user)+'</td><td>'+esc(l.act)+'</td><td>'+esc(l.info)+'</td></tr>'}).join('');
-  }).catch(function(){toast('مفيش اتصال')});
-}
-
-if(cp){login()}
+init();
 </script>
 </body>
 </html>
