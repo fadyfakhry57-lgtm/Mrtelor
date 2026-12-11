@@ -42,7 +42,6 @@ button.g{background:var(--ok)} button.r{background:var(--er)} button.s{backgroun
 <button type="button" class="b" onclick="enter()">دخول</button>
 <p class="note" id="lmsg"></p>
 </div>
-
 <div id="app" style="display:none">
 <div class="card">
 <h3>إرسال قطع عميل للمخزن — <span id="bn"></span></h3>
@@ -54,7 +53,6 @@ button.g{background:var(--ok)} button.r{background:var(--er)} button.s{backgroun
 <button type="button" class="b g" id="sendBtn" onclick="send()">إرسال للمخزن وإصدار الأكواد</button>
 <div id="lastCodes" class="codeBox"></div>
 </div>
-
 <div class="card">
 <h3>القطع المرسلة للمخزن</h3>
 <input id="q" placeholder="بحث بالكود (CL-...) أو اسم العميل / تليفون / إيصال" oninput="render()" style="margin-bottom:6px">
@@ -70,11 +68,9 @@ button.g{background:var(--ok)} button.r{background:var(--er)} button.s{backgroun
 </div>
 <div id="list"></div>
 </div>
-
 <button type="button" class="b r" onclick="logout()">خروج</button>
 </div>
 </main>
-
 <div id="photoModal" onclick="if(event.target===this)this.style.display='none'"><div class="card">
 <h3 id="photoTitle">صورة القطعة</h3>
 <div id="photoSt" class="note"></div>
@@ -82,7 +78,6 @@ button.g{background:var(--ok)} button.r{background:var(--er)} button.s{backgroun
 <button type="button" class="b s" onclick="$('photoModal').style.display='none'">إغلاق</button>
 </div></div>
 <div id="msg"></div>
-
 <script>
 var API='https://script.google.com/macros/s/AKfycbxfzSqhvU3VS1I1LM3ZYMbS5GlLVZpgqlLLR373Znb0joR5TW-yrPRDAslZhFWsO1L3/exec';
 var B='',C='',items=[],tm=null,DAY=86400000,sending=false;
@@ -99,7 +94,6 @@ function call(o){
     return fetch(API+'?q='+encodeURIComponent(JSON.stringify(o))).then(function(r){return r.json()});
   });
 }
-
 function addPiece(){
   var d=document.createElement('div');d.className='prow';
   d.innerHTML='<div class="row"><input class="pd" placeholder="وصف القطعة (مثلاً: جاكيت أسود - كم)"><button type="button" class="b sm r" style="flex:0 0 auto" onclick="delPiece(this)">حذف</button></div>'+
@@ -145,7 +139,6 @@ function pickPhoto(inp){
     row._busy=false;row._photo='';st.textContent='⚠️ تعذر قراءة الصورة';
   });
 }
-
 function init(){
   $('lmsg').textContent='جاري التحميل...';
   call({action:'info'}).then(function(r){
@@ -244,7 +237,7 @@ function render(){
   });
   $('list').innerHTML=list.slice(0,150).map(function(j){
     var live=j.status==='sent'||j.status==='stored'||j.status==='requested';
-    var age=Math.floor((Date.now()-(j.recvTs||j.ts))/DAY);
+    var age=Math.max(0,Math.floor((Date.now()-(j.recvTs||j.ts))/DAY));
     var btns='';
     if(j.hasPhoto)btns+='<button type="button" class="b sm s" onclick="viewPhoto(\''+j.id+'\',\''+esc(j.code)+'\')">📷 عرض الصورة</button>';
     if(j.status==='sent'||j.status==='stored')btns+='<button type="button" class="b sm o" onclick="reqBack(\''+j.id+'\')">طلب استرجاع للفرع</button>';
