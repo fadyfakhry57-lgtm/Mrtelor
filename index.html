@@ -17,9 +17,9 @@ header img{width:38px;height:38px;border-radius:8px;flex:0 0 auto}
 #lock .card{width:100%;max-width:420px;margin:0;text-align:center}
 #lock img{width:84px;height:84px;border-radius:14px;margin-bottom:8px}
 nav{display:flex;overflow-x:auto;background:var(--card);border-bottom:1px solid var(--bd);position:sticky;top:0;z-index:5}
-nav button{flex:1;min-width:90px;padding:12px 8px;border:0;background:none;color:var(--mu);font-size:15px;font-family:inherit;border-bottom:3px solid transparent;cursor:pointer;white-space:nowrap}
+nav button{flex:1;min-width:90px;padding:12px 8px;border:0;background:none;color:var(--mu);font-size:14px;font-family:inherit;border-bottom:3px solid transparent;cursor:pointer;white-space:nowrap}
 nav button.on{color:var(--pr);border-color:var(--pr);font-weight:bold}
-main{padding:12px;max-width:800px;margin:auto}
+main{padding:12px;max-width:820px;margin:auto}
 .card{background:var(--card);border:1px solid var(--bd);border-radius:10px;padding:12px;margin-bottom:12px}
 h3{margin:0 0 10px;font-size:16px}
 input,select,textarea{width:100%;padding:10px;border:1px solid var(--bd);border-radius:8px;background:var(--bg);color:var(--tx);font-size:15px;font-family:inherit}
@@ -37,7 +37,7 @@ th,td{padding:8px;border-bottom:1px solid var(--bd);text-align:right}
 .chk{display:flex;align-items:center;font-size:14px;margin:8px 0;cursor:pointer}
 .canc{opacity:.55;text-decoration:line-through}
 .tag{display:inline-block;padding:2px 8px;border-radius:10px;font-size:12px;background:var(--bd);margin-left:4px}
-.tag.req{background:var(--er);color:#fff}.tag.ok{background:var(--ok);color:#fff}
+.tag.req{background:var(--er);color:#fff}.tag.ok{background:var(--ok);color:#fff}.tag.nw{background:var(--wn);color:#fff}
 .cjob{border-right:4px solid var(--bd)}.cjob.requested{border-right-color:var(--er)}.cjob.sent{border-right-color:var(--pr)}.cjob.returned{border-right-color:var(--ok)}
 #msg{position:fixed;bottom:14px;left:14px;right:14px;background:#222;color:#fff;padding:12px;border-radius:8px;display:none;text-align:center;z-index:20}
 #modal,#photoModal{position:fixed;inset:0;background:rgba(0,0,0,.65);display:none;align-items:center;justify-content:center;padding:14px;z-index:25}
@@ -86,6 +86,7 @@ th,td{padding:8px;border-bottom:1px solid var(--bd);text-align:right}
 <button type="button" data-t="in">وارد (مشتريات)</button>
 <button type="button" data-t="out">صرف لفرع</button>
 <button type="button" data-t="ord">الطلبات <span id="ordBadge" class="low"></span></button>
+<button type="button" data-t="reqrep">النواقص والجديد</button>
 <button type="button" data-t="cust">شغل العملاء <span id="custBadge" class="low"></span></button>
 <button type="button" data-t="rep">تقرير الأسبوع</button>
 <button type="button" data-t="cus">العهدة</button>
@@ -131,9 +132,19 @@ th,td{padding:8px;border-bottom:1px solid var(--bd);text-align:right}
 </div>
 
 <div class="sec" id="ord">
-<div class="card"><h3>📥 طلبات الفروع</h3>
+<div class="card"><h3>📥 طلبات الفروع (المعتمدة من مدير التشغيل)</h3>
 <button type="button" class="b" onclick="loadOrders()">تحديث</button>
 <div id="ordlist"></div></div>
+</div>
+
+<div class="sec" id="reqrep">
+<div class="card"><h3>📋 تقرير مستقل: الطلبات الجديدة والرصيد صفر</h3>
+<p class="note">بيعرض الطلبات المفتوحة + المنتجات الجديدة المطلوبة (غير مسجلة بالمخزن) + أصناف المخزن اللي اطلبت ورصيدها صفر.</p>
+<button type="button" class="b s" onclick="loadOrders()">تحديث</button>
+<button type="button" class="b" onclick="printReqRep()">طباعة التقرير</button>
+<button type="button" class="b g" onclick="copyReqRep()">نسخ التقرير (واتساب)</button>
+<div id="reqRepBody" style="margin-top:10px;overflow-x:auto"></div>
+</div>
 </div>
 
 <div class="sec" id="cust">
@@ -185,7 +196,7 @@ th,td{padding:8px;border-bottom:1px solid var(--bd);text-align:right}
 <p class="note">اكتب كل فرع في سطر.</p>
 <textarea id="brtx" rows="4"></textarea>
 <button type="button" class="b" onclick="addBranches()">حفظ الفروع</button></div>
-<div class="card"><h3>الفروع</h3><p class="note">الرقم الأزرق جنب كل فرع هو الكود السري بتاعه. ادي لكل فرع اسمه وكوده ولينك صفحة الطلبات (order.html) وصفحة شغل العملاء (branch-jobs.html).</p><div id="brlist"></div></div>
+<div class="card"><h3>الفروع</h3><p class="note">الرقم الأزرق جنب كل فرع هو الكود السري بتاعه. ادي لكل فرع اسمه وكوده ولينك الطلبات (order.html) وشغل العملاء (branch-jobs.html).</p><div id="brlist"></div></div>
 </div>
 
 <div class="sec" id="log">
@@ -229,7 +240,7 @@ th,td{padding:8px;border-bottom:1px solid var(--bd);text-align:right}
 var LOGO='data:image/png;base64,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';
 var K='wh_data_v1';
 var API='https://script.google.com/macros/s/AKfycbxfzSqhvU3VS1I1LM3ZYMbS5GlLVZpgqlLLR373Znb0joR5TW-yrPRDAslZhFWsO1L3/exec',pass=localStorage.getItem('wh_pass')||'',synced=false,saving=false,dirty=false,pendTm=null,ordersCache=[],custCache=[],migrated=false,editInv=null;
-var db=load(),toastTm=null,editIdx=-1,ocrLoader=null,repText='',ordTimer=null,conflictNote=false;
+var db=load(),toastTm=null,editIdx=-1,ocrLoader=null,repText='',reqRepText='',ordTimer=null,conflictNote=false;
 
 function normDb(d){
   var o={items:d.items.map(function(i){i.min=Number(i.min)||0;i.qty=Number(i.qty)||0;i.unit=i.unit||'';if(!i.iid){i.iid=genId();migrated=true}return i}),
@@ -351,7 +362,7 @@ window.addEventListener('beforeunload',function(e){
 
 function $(i){return document.getElementById(i)}
 function round(n){return Math.round((Number(n)||0)*10000)/10000}
-function toast(t){var m=$('msg');m.textContent=t;m.style.display='block';clearTimeout(toastTm);tm=toastTm=setTimeout(function(){m.style.display='none'},3000)}
+function toast(t){var m=$('msg');m.textContent=t;m.style.display='block';clearTimeout(toastTm);toastTm=setTimeout(function(){m.style.display='none'},3000)}
 function esc(s){return String(s).replace(/[&<>'"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
 function norm(s){return String(s).toLowerCase().replace(/[أإآ]/g,'ا').replace(/ة/g,'ه').replace(/ى/g,'ي').replace(/[\u064B-\u0652]/g,'').replace(/\s+/g,' ').trim()}
 function toEn(s){return String(s).replace(/[٠-٩]/g,function(d){return d.charCodeAt(0)-1632}).replace(/[۰-۹]/g,function(d){return d.charCodeAt(0)-1776})}
@@ -366,7 +377,7 @@ function parseNum(s){
 document.querySelectorAll('#nav button').forEach(function(b){b.onclick=function(){
 if(editInv&&b.dataset.t!==editInv.type){cancelEdit();toast('اتلغى وضع تعديل الفاتورة')}
 document.querySelectorAll('#nav button').forEach(function(x){x.classList.remove('on')});b.classList.add('on');
-document.querySelectorAll('.sec').forEach(function(s){s.classList.remove('on')});$(b.dataset.t).classList.add('on');refresh();if(b.dataset.t==='ord')loadOrders();if(b.dataset.t==='cust')loadCust()}});
+document.querySelectorAll('.sec').forEach(function(s){s.classList.remove('on')});$(b.dataset.t).classList.add('on');refresh();if(b.dataset.t==='ord'||b.dataset.t==='reqrep')loadOrders();if(b.dataset.t==='cust')loadCust()}});
 
 function findItem(txt){
   var raw=toEn(txt).trim(),t=norm(txt);if(!t)return null;
@@ -454,7 +465,6 @@ function saveEdit(){
 function delItem(idx){
   var it=db.items[idx];if(!it)return;
   if(confirm('حذف الصنف: '+it.name+'؟')){db.items.splice(idx,1);save();refresh();toast('تم الحذف')}
-}
   /* ---- صفوف الأصناف ---- */
 function addRow(id,name,qty){
   var d=document.createElement('div');d.className='row';d.style.flexWrap='wrap';
@@ -612,42 +622,63 @@ function saveOut(){
   $('rows_out').innerHTML='';addRow('rows_out');refresh();printInv(r.inv);
 }
 
-/* ---- طلبات الفروع ---- */
-var stLbl={'new':'جديد',approved:'معتمد',rejected:'مرفوض'};
-function updBadge(){var n=ordersCache.filter(function(o){return o.status==='new'}).length;$('ordBadge').textContent=n?'('+n+')':''}
+/* ---- طلبات الفروع (بعد موافقة مدير التشغيل) ---- */
+var stLbl={pending_ops:'⏳ في انتظار مدير التشغيل',new:'⏳ في انتظار مدير التشغيل',ops_approved:'👍 معتمد من مدير التشغيل — جاهز للتحضير',approved:'تم الصرف',rejected:'مرفوض'};
+function updBadge(){var n=ordersCache.filter(function(o){return o.status==='ops_approved'}).length;$('ordBadge').textContent=n?'('+n+')':''}
 function loadOrders(quiet){
   if(!synced){if(!quiet)toast('الربط مع الشيت مش شغال');return}
   call({action:'getorders',pass:pass}).then(function(r){
     if(!r.ok){if(!quiet)toast('تعذر تحميل الطلبات');return}
-    ordersCache=r.orders;if(quiet)updBadge();else renderOrders();
+    ordersCache=r.orders||[];
+    if(quiet)updBadge();else renderOrders();
+    renderReqRep();
   }).catch(function(){if(!quiet)toast('مفيش اتصال')});
 }
+function quickAddStock(nm,unit){
+  if(findItem(nm)){toast('الصنف موجود بالفعل في المخزن');return}
+  var qStr=prompt('تسجيل الصنف الجديد في المخزن: '+nm+'\nاكتب الرصيد المبدئي (أو اتركه 0):','0');
+  if(qStr===null)return;
+  var q=parseNum(qStr);if(isNaN(q)||q<0){toast('رقم غلط');return}
+  db.items.push(newItem('',nm,round(q),0,unit||''));
+  if(!save())return;
+  refresh();renderOrders();toast('✅ تم تسجيل الصنف في المخزن');
+}
 function renderOrders(){
-  updBadge();var h='';
-  ordersCache.filter(function(o){return o.status!=='approved'}).slice(0,60).forEach(function(o){
-    h+='<div class="card" id="o_'+o.id+'" style="'+(o.status==='new'?'border-color:var(--pr)':'')+'"><b>'+esc(o.branch)+'</b> — '+esc(new Date(o.ts).toLocaleString('ar-EG'))+' <span class="'+(o.status==='rejected'?'low':'')+'">['+(stLbl[o.status]||o.status)+']</span>';
+  updBadge();
+  var ready=ordersCache.filter(function(o){return o.status==='ops_approved'});
+  var waitOps=ordersCache.filter(function(o){return o.status==='pending_ops'||o.status==='new'});
+  var h='';
+  ready.forEach(function(o){
+    h+='<div class="card" id="o_'+o.id+'" style="border-color:var(--ok)"><b>'+esc(o.branch)+'</b> — '+esc(new Date(o.ts).toLocaleString('ar-EG'))+' <span class="tag ok">معتمد من مدير التشغيل</span>';
     if(o.note)h+='<div class="note">ملاحظة الفرع: '+esc(o.note)+'</div>';
-    if(o.status==='new'){
-      o.lines.forEach(function(l){
-        var it=findItem(l.name);
-        h+='<div class="row" style="margin-top:6px"><div class="n">'+esc(l.name)+'<div class="note">المتاح: <span class="'+(!it||it.qty<l.qty?'low':'')+'">'+(it?it.qty:'غير موجود')+'</span> '+esc(l.unit||'')+'</div></div><input class="q" type="text" inputmode="decimal" data-n="'+esc(l.name)+'" data-u="'+esc(l.unit||'')+'" data-o="'+l.qty+'" value="'+l.qty+'"></div>';
-      });
-      h+='<p class="note">عدّل الكمية لو لازم (صفر = يتكتب غير متاح في الإذن)</p><button type="button" class="b g" onclick="approveOrder(\''+o.id+'\')">اعتماد + خصم + طباعة</button> <button type="button" class="b r" onclick="rejectOrder(\''+o.id+'\')">رفض</button>';
-    }else{
-      h+=o.lines.map(function(l){return'<div class="note">'+esc(l.name)+' × '+(l.qty>0?l.qty+' '+esc(l.unit||''):'غير متاح')+'</div>'}).join('');
-      if(o.adminNote)h+='<div class="note">'+esc(o.adminNote)+'</div>';
-      if(o.status==='approved')h+='<div class="note">إذن رقم '+pad6(o.invNo||0)+(o.edited?' (اتعدلت الكميات)':'')+'</div>';
-    }
-    h+='</div>';
+    if(o.opsNote)h+='<div class="note" style="color:var(--pr)">ملاحظة مدير التشغيل: '+esc(o.opsNote)+'</div>';
+    o.lines.forEach(function(l){
+      var it=findItem(l.code||l.name)||findItem(l.name),isNew=l.isNew||!it;
+      h+='<div class="row" style="margin-top:6px"><div class="n">'+(isNew?'<span class="tag nw">🆕 منتج جديد</span> ':'')+esc(l.name)+
+        (l.origQty&&l.origQty!==l.qty?' <span class="note">(الفرع طلب '+l.origQty+')</span>':'')+
+        '<div class="note">المتاح: <span class="'+(!it||it.qty<l.qty?'low':'')+'">'+(it?it.qty:'غير مسجل بالمخزن')+'</span> '+esc(l.unit||'')+
+        (!it?' <button type="button" class="b sm s" onclick="quickAddStock(\''+esc(l.name).replace(/'/g,"\\'")+'\',\''+esc(l.unit||'').replace(/'/g,"\\'")+'\')">+ تسجيل بالمخزن</button>':'')+
+        '</div></div><input class="q" type="text" inputmode="decimal" data-n="'+esc(l.name)+'" data-u="'+esc(l.unit||'')+'" data-o="'+l.qty+'" value="'+l.qty+'"></div>';
+    });
+    h+='<p class="note">عدّل الكمية لو لازم (0 = يتكتب غير متاح في الإذن)</p><button type="button" class="b g" onclick="approveOrder(\''+o.id+'\')">اعتماد + خصم + طباعة</button> <button type="button" class="b r" onclick="rejectOrder(\''+o.id+'\')">رفض</button></div>';
   });
-  $('ordlist').innerHTML=h||'<p class="note">مفيش طلبات جديدة (الطلبات المعتمدة موجودة في تبويب الفواتير)</p>';
+  if(!ready.length)h='<p class="note">مفيش طلبات معتمدة من مدير التشغيل مستنية التحضير حاليًا ✅</p>';
+  if(waitOps.length){
+    h+='<details class="card" style="padding:8px"><summary><b>⏳ طلبات في انتظار موافقة مدير التشغيل ('+waitOps.length+')</b></summary>';
+    waitOps.slice(0,40).forEach(function(o){
+      h+='<div class="note" style="border-top:1px solid var(--bd);padding-top:6px;margin-top:6px"><b>'+esc(o.branch)+'</b> — '+esc(new Date(o.ts).toLocaleString('ar-EG'))+
+        o.lines.map(function(l){return'<div>'+(l.isNew?'🆕 ':'')+esc(l.name)+' × '+l.qty+' '+esc(l.unit||'')+'</div>'}).join('')+'</div>';
+    });
+    h+='</details>';
+  }
+  $('ordlist').innerHTML=h;
 }
 function approveOrder(id){
-  var o=ordersCache.find(function(x){return x.id===id});if(!o||o.status!=='new')return;
+  var o=ordersCache.find(function(x){return x.id===id});if(!o)return;
   var dup=db.invoices.find(function(i){return i.orderId===id&&!i.cancelled});
   if(dup){
     toast('الطلب ده اتعمله إذن قبل كده (#'+pad6(dup.no)+')');
-    call({action:'updateorder',pass:pass,id:id,status:'approved',lines:dup.lines.map(function(l){return{name:l.name,qty:l.qty,unit:l.unit}}),invNo:dup.no,edited:false,adminNote:''}).then(function(){o.status='approved';o.invNo=dup.no;renderOrders()});
+    call({action:'updateorder',pass:pass,id:id,status:'approved',lines:dup.lines.map(function(l){return{name:l.name,qty:l.qty,unit:l.unit}}),invNo:dup.no,edited:false,adminNote:''}).then(function(){o.status='approved';o.invNo=dup.no;renderOrders();renderReqRep()});
     return;
   }
   var L=[],edited=false,err=null;
@@ -661,18 +692,81 @@ function approveOrder(id){
   if(!L.some(function(l){return l.qty>0})){toast('كل الكميات صفر، استخدم رفض');return}
   var r=makeOut(o.branch,L,id);if(r.err){toast(r.err);return}
   var inv=r.inv;
-  o.status='approved';o.lines=L;o.invNo=inv.no;o.edited=edited;renderOrders();
+  o.status='approved';o.lines=L;o.invNo=inv.no;o.edited=edited;renderOrders();renderReqRep();
   call({action:'updateorder',pass:pass,id:id,status:'approved',lines:L.map(function(l){return{name:l.name,qty:l.qty,unit:l.unit}}),invNo:inv.no,edited:edited,adminNote:''}).then(function(x){
     if(!x.ok)toast('الإذن اتحفظ لكن تعذر تحديث حالة الطلب');
   }).catch(function(){toast('الإذن اتحفظ لكن تعذر تحديث حالة الطلب')});
   refresh();printInv(inv);
 }
 function rejectOrder(id){
-  var o=ordersCache.find(function(x){return x.id===id});if(!o||o.status!=='new')return;
+  var o=ordersCache.find(function(x){return x.id===id});if(!o)return;
   var why=prompt('سبب الرفض (اختياري):');if(why===null)return;
   call({action:'updateorder',pass:pass,id:id,status:'rejected',adminNote:why||''}).then(function(x){
-    if(x.ok){o.status='rejected';o.adminNote=why||'';renderOrders()}else toast('تعذر التحديث');
+    if(x.ok){o.status='rejected';o.adminNote=why||'';renderOrders();renderReqRep()}else toast('تعذر التحديث');
   }).catch(function(){toast('مفيش اتصال')});
+}
+
+/* ---- التقرير المستقل: الطلبات الجديدة والرصيد صفر ---- */
+function buildReqRep(){
+  var open=ordersCache.filter(function(o){return o.status==='pending_ops'||o.status==='new'||o.status==='ops_approved'});
+  var cut=Date.now()-14*86400000,newMap={},zeroMap={};
+  ordersCache.forEach(function(o){
+    if(o.status==='rejected')return;
+    var isOpen=o.status==='pending_ops'||o.status==='new'||o.status==='ops_approved';
+    if(!isOpen&&(!o.ts||o.ts<cut))return;
+    (o.lines||[]).forEach(function(l){
+      var it=findItem(l.code||l.name)||findItem(l.name);
+      var reqQ=Number(l.origQty||l.qty)||0;
+      if(!it){
+        if(!isOpen)return;
+        var k=norm(l.name);
+        if(!newMap[k])newMap[k]={name:l.name,unit:l.unit||'',qty:0,br:{}};
+        newMap[k].qty=round(newMap[k].qty+reqQ);newMap[k].br[o.branch]=1;
+      }else if(it.qty<=0&&(isOpen||l.qty===0)){
+        var k2=it.iid;
+        if(!zeroMap[k2])zeroMap[k2]={code:it.code||'',name:it.name,unit:it.unit||l.unit||'',qty:0,br:{}};
+        zeroMap[k2].qty=round(zeroMap[k2].qty+(reqQ||1));zeroMap[k2].br[o.branch]=1;
+      }
+    });
+  });
+  return{
+    open:open,
+    nw:Object.keys(newMap).map(function(k){return newMap[k]}),
+    zr:Object.keys(zeroMap).map(function(k){return zeroMap[k]})
+  };
+}
+function reqRepHtml(r,forPrint){
+  var h='<h3>📋 الطلبات المفتوحة حاليًا ('+r.open.length+')</h3>';
+  h+=r.open.length?'<table><tr><th>الفرع</th><th>التاريخ</th><th>الحالة</th><th>عدد الأصناف</th></tr>'+
+    r.open.map(function(o){return'<tr><td>'+esc(o.branch)+'</td><td>'+esc(new Date(o.ts).toLocaleDateString('ar-EG'))+'</td><td>'+(stLbl[o.status]||o.status)+'</td><td>'+o.lines.length+'</td></tr>'}).join('')+'</table>':'<p class="note">مفيش طلبات مفتوحة حاليًا</p>';
+  h+='<h3>🆕 منتجات جديدة طلبتها الفروع (غير مسجلة بالمخزن: '+r.nw.length+')</h3>';
+  h+=r.nw.length?'<table><tr><th>الصنف</th><th>الكمية المطلوبة</th><th>الفروع</th>'+(forPrint?'':'<th>إجراء</th>')+'</tr>'+
+    r.nw.map(function(x){return'<tr><td>'+esc(x.name)+'</td><td><b>'+x.qty+'</b> '+esc(x.unit)+'</td><td>'+esc(Object.keys(x.br).join('، '))+'</td>'+
+      (forPrint?'':'<td><button type="button" class="b sm s" onclick="quickAddStock(\''+esc(x.name).replace(/'/g,"\\'")+'\',\''+esc(x.unit||'').replace(/'/g,"\\'")+'\')">+ إضافة للمخزن</button></td>')+'</tr>'}).join('')+'</table>':'<p class="note">مفيش منتجات جديدة مطلوبة</p>';
+  h+='<h3>⚠️ منتجات بالمخزن اتطلبت ورصيدها صفر ('+r.zr.length+')</h3>';
+  h+=r.zr.length?'<table><tr><th>الكود</th><th>الصنف</th><th>الرصيد</th><th>الكمية المطلوبة</th><th>الفروع</th></tr>'+
+    r.zr.map(function(x){return'<tr><td>'+esc(x.code)+'</td><td>'+esc(x.name)+'</td><td class="low">0</td><td><b>'+x.qty+'</b> '+esc(x.unit)+'</td><td>'+esc(Object.keys(x.br).join('، '))+'</td></tr>'}).join('')+'</table>':'<p class="note">مفيش منتجات مطلوبة برصيد صفر ✅</p>';
+  return h;
+}
+function renderReqRep(){
+  var r=buildReqRep();
+  $('reqRepBody').innerHTML=reqRepHtml(r,false);
+  var t='📋 تقرير الطلبات الجديدة والرصيد صفر\n\n';
+  t+='🆕 منتجات جديدة مطلوبة ('+r.nw.length+'):\n';
+  t+=r.nw.length?r.nw.map(function(x){return'- '+x.name+' ('+x.qty+' '+x.unit+') ['+Object.keys(x.br).join('، ')+']'}).join('\n'):'لا يوجد';
+  t+='\n\n⚠️ منتجات مطلوبة ورصيدها صفر ('+r.zr.length+'):\n';
+  t+=r.zr.length?r.zr.map(function(x){return'- '+x.name+(x.code?' ['+x.code+']':'')+' (مطلوب: '+x.qty+' '+x.unit+') ['+Object.keys(x.br).join('، ')+']'}).join('\n'):'لا يوجد';
+  reqRepText=t;
+}
+function printReqRep(){
+  var r=buildReqRep();
+  $('printArea').innerHTML='<h2>تقرير الطلبات الجديدة والنواقص</h2>'+reqRepHtml(r,true);
+  openPrint($('printArea').innerHTML);
+}
+function copyReqRep(){
+  renderReqRep();
+  if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(reqRepText).then(function(){toast('تم نسخ التقرير')},function(){prompt('انسخ التقرير:',reqRepText)});
+  else prompt('انسخ التقرير:',reqRepText);
 }
 
 /* ---- شغل العملاء ---- */
@@ -826,7 +920,7 @@ function cancelInv(i){
   }
   var msg='إلغاء الفاتورة #'+inv.no+' وعكس تأثيرها على المخزن؟';
   if(warn)msg+='\n\nتنبيه: جزء من هذه الكميات اتصرف بالفعل، والأصناف دي هتتصفّر:'+warn;
-  if(inv.orderId)msg+='\n\nالفاتورة دي من طلب فرع، والطلب هيرجع "جديد" عشان تعتمده تاني.';
+  if(inv.orderId)msg+='\n\nالفاتورة دي من طلب فرع، والطلب هيرجع "معتمد من مدير التشغيل" عشان تحضّره تاني.';
   if(!confirm(msg))return;
   inv.lines.forEach(function(l){
     if(!(l.qty>0))return;
@@ -836,7 +930,7 @@ function cancelInv(i){
   });
   inv.cancelled=true;inv.cancelDate=new Date().toLocaleString('ar-EG');
   save();refresh();toast('تم إلغاء الفاتورة وتحديث الأرصدة');
-  if(inv.type==='out'&&inv.orderId&&synced)call({action:'updateorder',pass:pass,id:inv.orderId,status:'new',force:true,invNo:'',adminNote:'',edited:false}).then(function(){loadOrders(true)}).catch(function(){toast('الإذن اتلغى لكن تعذر إرجاع الطلب في الشيت')});
+  if(inv.type==='out'&&inv.orderId&&synced)call({action:'updateorder',pass:pass,id:inv.orderId,status:'ops_approved',force:true,invNo:'',adminNote:'',edited:false}).then(function(){loadOrders(true)}).catch(function(){toast('الإذن اتلغى لكن تعذر إرجاع الطلب في الشيت')});
 }
 
 /* ---- تقرير الأسبوع ---- */
@@ -1026,7 +1120,7 @@ $('cam').onchange=function(e){
 };
 
 function refresh(){
-  renderStock();renderLog();renderReport();renderConflict();
+  renderStock();renderLog();renderReport();renderReqRep();renderConflict();
   var cc=$('cusBr').value;$('cusBr').innerHTML='<option value="*">كل الفروع</option>'+db.branches.map(function(b){return'<option>'+esc(b)+'</option>'}).join('');if(cc)$('cusBr').value=cc;renderCustody();
   $('dl').innerHTML=db.items.map(function(i){return'<option value="'+esc(i.name)+'">'+esc(i.code)+'</option>'}).join('');
   var bs=$('brsel').value;$('brsel').innerHTML=db.branches.length?db.branches.map(function(b){return'<option>'+esc(b)+'</option>'}).join(''):'<option value="">— ضيف فروع الأول —</option>';if(bs)$('brsel').value=bs;
@@ -1037,3 +1131,4 @@ addRow('rows_in');addRow('rows_out');refresh();boot();
 </script>
 </body>
 </html>
+}
