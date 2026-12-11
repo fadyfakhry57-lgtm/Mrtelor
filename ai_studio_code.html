@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mr.tailor - لوحة مدير التشغيل</title>
+<style>
+:root{--bg:#f4f6f8;--card:#fff;--tx:#1d2733;--mu:#6b7785;--pr:#1f6feb;--ok:#1a8f4c;--er:#d1332e;--wn:#c77700;--bd:#dde2e8}
+@media (prefers-color-scheme:dark){:root{--bg:#12161b;--card:#1b2129;--tx:#e8edf2;--mu:#93a0ad;--bd:#2d3641}}
+*{box-sizing:border-box}
+body{margin:0;font-family:Tahoma,Arial,sans-serif;background:var(--bg);color:var(--tx);padding-bottom:40px}
+header{background:var(--pr);color:#fff;padding:10px 14px;font-size:18px;font-weight:bold;display:flex;align-items:center;gap:10px}
+#who{margin-right:auto;font-size:13px;font-weight:normal;cursor:pointer;text-decoration:underline}
+nav{display:flex;overflow-x:auto;background:var(--card);border-bottom:1px solid var(--bd);position:sticky;top:0;z-index:5}
+nav button{flex:1;min-width:100px;padding:12px 8px;border:0;background:none;color:var(--mu);font-size:14px;font-family:inherit;border-bottom:3px solid transparent;cursor:pointer;white-space:nowrap}
+nav button.on{color:var(--pr);border-color:var(--pr);font-weight:bold}
+main{padding:12px;max-width:840px;margin:auto}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:10px;padding:12px;margin-bottom:12px}
+h3{margin:0 0 10px;font-size:16px}
+input,select{width:100%;padding:10px;border:1px solid var(--bd);border-radius:8px;background:var(--bg);color:var(--tx);font-size:15px;font-family:inherit}
+input[type="checkbox"]{width:auto;margin-left:6px}
+button.b{padding:10px 14px;border:0;border-radius:8px;background:var(--pr);color:#fff;font-size:15px;font-family:inherit;margin:4px 0;cursor:pointer}
+button.sm{padding:6px 10px;font-size:13px;margin:2px}
+button.g{background:var(--ok)} button.r{background:var(--er)} button.s{background:var(--mu)}
+.row{display:flex;gap:8px;margin-bottom:6px;align-items:center}
+.row .n{flex:3;min-width:0}.row .q{flex:1;min-width:75px}
+table{width:100%;border-collapse:collapse;font-size:14px;margin-bottom:10px}
+th,td{padding:7px;border-bottom:1px solid var(--bd);text-align:right}
+.low{color:var(--er);font-weight:bold}
+.tag{display:inline-block;padding:2px 7px;border-radius:8px;font-size:12px;background:var(--bd);margin-left:4px}
+.tag.nw{background:#c77700;color:#fff}.tag.ok{background:var(--ok);color:#fff}.tag.er{background:var(--er);color:#fff}.tag.pr{background:var(--pr);color:#fff}
+.sec{display:none}.sec.on{display:block}
+.note{color:var(--mu);font-size:13px;margin:4px 0}
+.chk{display:flex;align-items:center;font-size:14px;margin:8px 0;cursor:pointer}
+#lock{position:fixed;inset:0;background:var(--bg);display:flex;align-items:center;justify-content:center;padding:14px;z-index:40}
+#lock .card{width:100%;max-width:400px;margin:0;text-align:center}
+#msg{position:fixed;bottom:14px;left:14px;right:14px;background:#222;color:#fff;padding:12px;border-radius:8px;display:none;text-align:center;z-index:20}
+</style>
+</head>
+<body>
+<header><span>Mr.tailor</span><span style="font-size:14px;font-weight:normal">لوحة مدير التشغيل</span><span id="who" onclick="logout()">خروج</span></header>
+<nav id="nav">
+<button type="button" data-t="pend" class="on">طلبات بانتظار الموافقة <span id="pBadge" class="low"></span></button>
+<button type="button" data-t="hist">السجل والحالات</button>
+<button type="button" data-t="stk">أرصدة المخزن (عرض)</button>
+<button type="button" data-t="rep">تقرير الجديد والنواقص</button>
+</nav>
+<main>
+<div class="sec on" id="pend">
+<div class="card"><h3>📥 طلبات الفروع (تنتظر موافقتك)</h3>
+<button type="button" class="b s" onclick="loadData()">تحديث</button>
+<div id="pendList"></div></div>
+</div>
+
+<div class="sec" id="hist">
+<div class="card"><h3>متابعة الطلبات السابقة</h3>
+<select id="hFlt" onchange="renderHist()" style="margin-bottom:8px">
+  <option value="all">الكل</option>
+  <option value="ops_approved">موافق عليه — عند المخزن للتحضير</option>
+  <option value="approved">تم التجهيز والصرف من المخزن</option>
+  <option value="rejected">مرفوض</option>
+</select>
+<div id="histList"></div></div>
+</div>
+
+<div class="sec" id="stk">
+<div class="card"><h3>أرصدة المخزن (للمعلومية فقط)</h3>
+<input id="stQ" placeholder="بحث بالاسم أو الكود..." oninput="renderStk()">
+<label class="chk"><input type="checkbox" id="stZero" onchange="renderStk()"> الرصيد صفر أو ناقص بس</label>
+<div style="overflow-x:auto"><table id="stTbl"></table></div></div>
+</div>
+
+<div class="sec" id="rep">
+<div class="card"><h3>📊 تقرير الطلبات الجديدة والرصيد صفر</h3>
+<button type="button" class="b g" onclick="copyRep()">نسخ التقرير للواتساب</button>
+<div id="repBody" style="margin-top:8px;overflow-x:auto"></div></div>
+</div>
+</main>
+
+<div id="lock"><div class="card"><h3>Mr.tailor — مدير التشغيل</h3>
+<p class="note" id="lM">اكتب كلمة سر مدير التشغيل</p>
+<input id="lP" type="password" placeholder="كلمة السر" style="margin-bottom:8px" onkeydown="if(event.key==='Enter')doLogin()">
+<button type="button" class="b" onclick="doLogin()">دخول</button></div></div>
+<div id="msg"></div>
+
+<script>
+var API='https://script.google.com/macros/s/AKfycbxfzSqhvU3VS1I1LM3ZYMbS5GlLVZpgqlLLR373Znb0joR5TW-yrPRDAslZhFWsO1L3/exec';
+var pass=localStorage.getItem('ops_pass')||'',items=[],orders=[],tm=null,repTxt='';
+var ST={pending_ops:'⏳ عند مدير التشغيل',new:'⏳ عند مدير التشغيل',ops_approved:'👍 معتمد — في المخزن للتحضير',approved:'✅ تم الصرف من المخزن',rejected:'❌ مرفوض'};
+function $(i){return document.getElementById(i)}
+function esc(s){return String(s==null?'':s).replace(/[&<>'"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
+function norm(s){return String(s==null?'':s).toLowerCase().replace(/[أإآ]/g,'ا').replace(/ة/g,'ه').replace(/ى/g,'ي').replace(/\s+/g,' ').trim()}
+function toEn(s){return String(s).replace(/[٠-٩]/g,function(d){return d.charCodeAt(0)-1632}).replace(/[۰-۹]/g,function(d){return d.charCodeAt(0)-1776})}
+function parseNum(s){s=toEn(s).replace(/٫/g,'.').replace(/٬/g,',').replace(/\s/g,'');if(s==='')return NaN;if(/^\d{1,3}(,\d{3})+(\.\d+)?$/.test(s))s=s.replace(/,/g,'');else s=s.replace(',','.');return /^\d*\.?\d+$/.test(s)?parseFloat(s):NaN}
+function round(n){return Math.round((Number(n)||0)*10000)/10000}
+function toast(t){var m=$('msg');m.textContent=t;m.style.display='block';clearTimeout(tm);tm=setTimeout(function(){m.style.display='none'},3000)}
+function call(o){
+  o.pass=pass;
+  return fetch(API,{method:'POST',body:JSON.stringify(o)}).then(function(r){return r.json()});
+}
+document.querySelectorAll('#nav button').forEach(function(b){b.onclick=function(){
+  document.querySelectorAll('#nav button').forEach(function(x){x.classList.remove('on')});b.classList.add('on');
+  document.querySelectorAll('.sec').forEach(function(s){s.classList.remove('on')});$(b.dataset.t).classList.add('on');
+}});
+function doLogin(){
+  var p=$('lP').value.trim();if(!p){$('lM').textContent='اكتب كلمة السر';return}
+  pass=p;loadData(true);
+}
+function logout(){localStorage.removeItem('ops_pass');location.reload()}
+function loadData(fromLogin){
+  if(fromLogin)$('lM').textContent='جاري التحقق...';
+  call({action:'ops_info'}).then(function(r){
+    if(!r.ok){
+      $('lock').style.display='flex';
+      $('lM').textContent=r.error==='pass'?'كلمة السر غلط':(r.error==='locked'?'محاولات غلط كتير، استنى 15 دقيقة':'خطأ: '+r.error);
+      if(r.error==='pass')localStorage.removeItem('ops_pass');
+      return;
+    }
+    localStorage.setItem('ops_pass',pass);
+    $('lock').style.display='none';
+    items=r.items||[];orders=r.orders||[];
+    renderAll();
+  }).catch(function(){
+    if(fromLogin)$('lM').textContent='مفيش اتصال بالإنترنت';
+    else toast('مفيش اتصال');
+  });
+}
+function findIt(l){
+  var c=String(l.code||'').trim(),nm=norm(l.name);
+  return items.find(function(i){return(c&&String(i.code||'').trim()===c)||norm(i.name)===nm})||null;
+}
+function renderAll(){renderPend();renderHist();renderStk();renderRep()}
+function renderPend(){
+  var list=orders.filter(function(o){return o.status==='pending_ops'||o.status==='new'});
+  $('pBadge').textContent=list.length?'('+list.length+')':'';
+  var h='';
+  list.forEach(function(o){
+    h+='<div class="card" id="op_'+o.id+'" style="border-right:4px solid var(--pr)">'+
+      '<div><b>'+esc(o.branch)+'</b> <span class="note">— '+esc(new Date(o.ts).toLocaleString('ar-EG'))+'</span></div>'+
+      (o.note?'<div class="note">ملاحظة الفرع: '+esc(o.note)+'</div>':'');
+    o.lines.forEach(function(l,idx){
+      var it=findIt(l),isNew=l.isNew||!it;
+      h+='<div class="row" style="margin-top:8px;border-top:1px dashed var(--bd);padding-top:6px"><div class="n">'+
+        (isNew?'<span class="tag nw">🆕 منتج جديد</span>':'')+
+        '<b>'+esc(l.name)+'</b>'+(l.note?' <span class="note">('+esc(l.note)+')</span>':'')+
+        '<div class="note">طلب الفرع: <b>'+l.qty+'</b> '+esc(l.unit||'')+
+        ' | بالمخزن: '+(it?'<span class="'+(it.qty<=0?'low':'')+'">'+it.qty+'</span>':'<span class="low">غير مسجل</span>')+'</div></div>'+
+        '<input class="q" type="text" inputmode="decimal" data-idx="'+idx+'" value="'+l.qty+'" title="الكمية المعتمدة"></div>';
+    });
+    h+='<input id="on_'+o.id+'" placeholder="ملاحظة للمخزن أو الفرع (اختياري)" style="margin:8px 0">'+
+      '<button type="button" class="b g" onclick="approveOps(\''+o.id+'\')">✅ موافقة وإرسال للمخزن</button> '+
+      '<button type="button" class="b r" onclick="rejectOps(\''+o.id+'\')">❌ رفض</button></div>';
+  });
+  $('pendList').innerHTML=h||'<p class="note">مفيش طلبات منتظرة موافقتك ✅</p>';
+}
+function approveOps(id){
+  var o=orders.find(function(x){return x.id===id});if(!o)return;
+  var L=[],edited=false,err=null;
+  document.querySelectorAll('#op_'+id+' input[data-idx]').forEach(function(inp){
+    var l=o.lines[Number(inp.dataset.idx)],q=parseNum(inp.value);
+    if(isNaN(q)||q<0){err='كمية غلط: '+l.name;return}
+    if(q!==Number(l.qty))edited=true;
+    L.push({name:l.name,code:l.code||'',qty:round(q),origQty:l.origQty||l.qty,unit:l.unit||'',isNew:!!l.isNew,note:l.note||''});
+  });
+  if(err){toast(err);return}
+  if(!L.some(function(x){return x.qty>0})){toast('كل الكميات صفر، استخدم زرار الرفض');return}
+  var nt=$('on_'+id).value.trim();
+  call({action:'ops_update',id:id,status:'ops_approved',lines:L,opsEdited:edited,opsNote:nt}).then(function(r){
+    if(!r.ok){toast('تعذر الحفظ: '+r.error);return}
+    o.status='ops_approved';o.lines=L;o.opsEdited=edited;o.opsNote=nt;o.opsTs=Date.now();
+    renderAll();toast('✅ اتبعت الطلب للمخزن للتحضير');
+  }).catch(function(){toast('مفيش اتصال')});
+}
+function rejectOps(id){
+  var o=orders.find(function(x){return x.id===id});if(!o)return;
+  var why=prompt('سبب الرفض (اختياري):','');if(why===null)return;
+  call({action:'ops_update',id:id,status:'rejected',opsNote:why}).then(function(r){
+    if(!r.ok){toast('تعذر الحفظ');return}
+    o.status='rejected';o.opsNote=why;o.opsTs=Date.now();
+    renderAll();toast('تم رفض الطلب');
+  }).catch(function(){toast('مفيش اتصال')});
+}
+function renderHist(){
+  var f=$('hFlt').value;
+  var list=orders.filter(function(o){return o.status!=='pending_ops'&&o.status!=='new'&&(f==='all'||o.status===f)}).slice(0,80);
+  $('histList').innerHTML=list.map(function(o){
+    var cls=o.status==='rejected'?'er':(o.status==='approved'?'ok':'pr');
+    return'<div class="card" style="padding:8px"><b>'+esc(o.branch)+'</b> <span class="note">'+esc(new Date(o.ts).toLocaleString('ar-EG'))+'</span> '+
+      '<span class="tag '+cls+'">'+(ST[o.status]||o.status)+'</span>'+
+      (o.opsNote?'<div class="note">ملاحظة التشغيل: '+esc(o.opsNote)+'</div>':'')+
+      (o.adminNote?'<div class="note">ملاحظة المخزن: '+esc(o.adminNote)+'</div>':'')+
+      o.lines.map(function(l){return'<div class="note">'+(l.isNew?'🆕 ':'')+esc(l.name)+' × '+l.qty+' '+esc(l.unit||'')+(l.origQty&&l.origQty!==l.qty?' (الفرع طلب '+l.origQty+')':'')+'</div>'}).join('')+'</div>';
+  }).join('')||'<p class="note">لا توجد طلبات</p>';
+}
+function renderStk(){
+  var q=norm($('stQ').value),z=$('stZero').checked;
+  var rows=items.filter(function(i){
+    var low=i.qty<=0||(i.min>0&&i.qty<i.min);
+    if(z&&!low)return false;
+    return !q||norm(i.name+' '+i.code).indexOf(q)>=0;
+  }).slice(0,400);
+  $('stTbl').innerHTML='<tr><th>الكود</th><th>الصنف</th><th>الرصيد</th><th>الوحدة</th></tr>'+
+    rows.map(function(i){return'<tr><td>'+esc(i.code||'')+'</td><td>'+esc(i.name)+'</td><td class="'+(i.qty<=0?'low':'')+'">'+i.qty+'</td><td>'+esc(i.unit||'')+'</td></tr>'}).join('');
+}
+function renderRep(){
+  var open=orders.filter(function(o){return o.status==='pending_ops'||o.status==='new'||o.status==='ops_approved'});
+  var newMap={},zeroMap={};
+  orders.slice(0,250).forEach(function(o){
+    if(o.status==='rejected')return;
+    o.lines.forEach(function(l){
+      if(!(l.qty>0))return;
+      var it=findIt(l);
+      if(l.isNew||!it){
+        var k=norm(l.name);
+        if(!newMap[k])newMap[k]={name:l.name,unit:l.unit||'',qty:0,br:{}};
+        newMap[k].qty=round(newMap[k].qty+l.qty);newMap[k].br[o.branch]=1;
+      }else if(it.qty<=0&&(o.status==='pending_ops'||o.status==='new'||o.status==='ops_approved')){
+        var k2=norm(it.name);
+        if(!zeroMap[k2])zeroMap[k2]={code:it.code||'',name:it.name,unit:it.unit||l.unit||'',qty:0,br:{}};
+        zeroMap[k2].qty=round(zeroMap[k2].qty+l.qty);zeroMap[k2].br[o.branch]=1;
+      }
+    });
+  });
+  var nw=Object.keys(newMap).map(function(k){return newMap[k]}),zr=Object.keys(zeroMap).map(function(k){return zeroMap[k]});
+  var h='<h3>📋 الطلبات المفتوحة حاليًا ('+open.length+')</h3>';
+  h+=open.length?open.map(function(o){return'<div class="note">• <b>'+esc(o.branch)+'</b> — '+(ST[o.status]||o.status)+' ('+o.lines.length+' صنف)</div>'}).join(''):'<p class="note">مفيش طلبات مفتوحة</p>';
+  h+='<h3>🆕 منتجات جديدة طلبتها الفروع (غير مسجلة بالمخزن: '+nw.length+')</h3>';
+  h+=nw.length?'<table><tr><th>الصنف</th><th>الكمية المطلوبة</th><th>الفروع</th></tr>'+nw.map(function(x){return'<tr><td>'+esc(x.name)+'</td><td><b>'+x.qty+'</b> '+esc(x.unit)+'</td><td>'+esc(Object.keys(x.br).join('، '))+'</td></tr>'}).join('')+'</table>':'<p class="note">مفيش منتجات جديدة مطلوبة</p>';
+  h+='<h3>⚠️ منتجات اتطلبت ورصيدها صفر بالمخزن ('+zr.length+')</h3>';
+  h+=zr.length?'<table><tr><th>الكود</th><th>الصنف</th><th>الرصيد</th><th>المطلوب</th><th>الفروع</th></tr>'+zr.map(function(x){return'<tr><td>'+esc(x.code)+'</td><td>'+esc(x.name)+'</td><td class="low">0</td><td><b>'+x.qty+'</b> '+esc(x.unit)+'</td><td>'+esc(Object.keys(x.br).join('، '))+'</td></tr>'}).join('')+'</table>':'<p class="note">مفيش</p>';
+  $('repBody').innerHTML=h;
+  var t='📊 تقرير المشتريات والنواقص\n\n🆕 منتجات جديدة مطلوبة:\n';
+  t+=nw.length?nw.map(function(x){return'- '+x.name+' ('+x.qty+' '+x.unit+') ['+Object.keys(x.br).join('، ')+']'}).join('\n'):'لا يوجد';
+  t+='\n\n⚠️ منتجات مطلوبة ورصيدها صفر:\n';
+  t+=zr.length?zr.map(function(x){return'- '+x.name+' ('+x.qty+' '+x.unit+') ['+Object.keys(x.br).join('، ')+']'}).join('\n'):'لا يوجد';
+  repTxt=t;
+}
+function copyRep(){
+  if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(repTxt).then(function(){toast('تم النسخ')},function(){prompt('انسخ:',repTxt)});
+  else prompt('انسخ:',repTxt);
+}
+if(pass)loadData(true);
+setInterval(function(){if(pass&&$('lock').style.display==='none')loadData(false)},60000);
+</script>
+</body>
+</html>
