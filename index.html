@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+ <!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
@@ -112,7 +112,7 @@ th,td{padding:8px;border-bottom:1px solid var(--bd);text-align:right}
 
 <div class="sec" id="in">
 <div class="card"><h3>📷 تصوير فاتورة المشتريات</h3>
-<p class="note">صوّر الفاتورة والنظام يقرأها ويحط الأصناف تحت. راجعها وعدّل أي غلط قبل الحفظ. (القراءة بالكاميرا مش دقيقة 100% فالمراجعة مهمة)</p>
+<p class="note">صوّر الفاتورة والنظام يقرأها ويحط الأصناف تحت. راجعها وعدّل أي غلط قبل الحفظ.</p>
 <input type="file" id="cam" accept="image/*" capture="environment">
 <div class="note" id="ocrs"></div></div>
 <div class="card"><h3>أصناف الوارد</h3><div id="eb_in" style="display:none" class="note"></div>
@@ -172,7 +172,7 @@ th,td{padding:8px;border-bottom:1px solid var(--bd);text-align:right}
 
 <div class="sec" id="rep">
 <div class="card"><h3>📊 تقرير الأسبوع (آخر 7 أيام)</h3>
-<p class="note">الأصناف الناقصة بتظهر لو الرصيد أقل من الحد الأدنى أو صفر. حدد الحد الأدنى لكل صنف من تبويب الأرصدة (زر تعديل).</p>
+<p class="note">الأصناف الناقصة بتظهر لو الرصيد أقل من الحد الأدنى أو صفر.</p>
 <button type="button" class="b" onclick="printReport()">طباعة التقرير</button>
 <button type="button" class="b g" onclick="copyReport()">نسخ التقرير كنص (واتساب)</button>
 <div id="repbody" style="margin-top:10px;overflow-x:auto"></div></div>
@@ -204,7 +204,7 @@ th,td{padding:8px;border-bottom:1px solid var(--bd);text-align:right}
 <input id="logSrch" placeholder="بحث برقم الفاتورة أو اسم المورد/الفرع..." oninput="renderLog()" style="margin-bottom:8px">
 <div id="loglist"></div></div>
 <div class="card"><h3>نسخة احتياطية</h3>
-<p class="note">البيانات محفوظة في الشيت، وبتتاخد نسخة احتياطية تلقائية كل 12 ساعة (شيتات BK_ جوه الملف). تقدر كمان تنزّل نسخة على جهازك.</p>
+<p class="note">البيانات محفوظة في الشيت، وبتتاخد نسخة احتياطية تلقائية كل 12 ساعة (شيتات BK_ جوه الملف).</p>
 <div id="cfl" class="note" style="display:none"></div>
 <button type="button" class="b" onclick="backup()">تحميل نسخة</button>
 <input type="file" id="rest" accept=".json" style="margin-top:6px"></div>
