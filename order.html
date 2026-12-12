@@ -43,7 +43,7 @@ button.g{background:var(--ok)} button.r{background:var(--er)} button.s{backgroun
 <div id="app" style="display:none">
 <div class="card">
 <h3>📦 طلب من أرصدة المخزن — <span id="bn"></span></h3>
-<p class="note">اكتب اسم الصنف واختاره من القائمة عشان يظهرلك الرصيد، وحط الكمية المطلوبة، والخانة اللي بعدها هتتفتحلك تلقائي.</p>
+<p class="note">اكتب اسم الصنف واختاره من القائمة عشان يظهرلك الرصيد، وحط الكمية المطلوبة. (ممنوع تكرار نفس الصنف في الفاتورة أو في نفس اليوم).</p>
 <div id="rows"></div>
 <button type="button" class="b s" onclick="addRow()">+ صنف</button>
 <input id="note" placeholder="ملاحظة لمدير التشغيل (اختياري)" style="margin:8px 0">
@@ -70,12 +70,20 @@ var sending=false;
 var API='https://script.google.com/macros/s/AKfycbxfzSqhvU3VS1I1LM3ZYMbS5GlLVZpgqlLLR373Znb0joR5TW-yrPRDAslZhFWsO1L3/exec';
 var items=[],B='',C='',tm=null;
 function $(i){return document.getElementById(i)}
-function toast(t){var m=$('msg');m.textContent=t;m.style.display='block';clearTimeout(tm);tm=setTimeout(function(){m.style.display='none'},3200)}
+function toast(t){var m=$('msg');m.textContent=t;m.style.display='block';clearTimeout(tm);tm=setTimeout(function(){m.style.display='none'},3500)}
 function esc(s){return String(s==null?'':s).replace(/[&<>'"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
 function norm(s){return String(s==null?'':s).toLowerCase().replace(/[أإآ]/g,'ا').replace(/ة/g,'ه').replace(/ى/g,'ي').replace(/[\u064B-\u0652]/g,'').replace(/\s+/g,' ').trim()}
 function toEn(s){return String(s).replace(/[٠-٩]/g,function(d){return d.charCodeAt(0)-1632}).replace(/[۰-۹]/g,function(d){return d.charCodeAt(0)-1776})}
 function round(n){return Math.round((Number(n)||0)*10000)/10000}
-function errTxt(e){return e==='code'?'الكود غلط':e==='locked'?'محاولات غلط كتير، استنى 15 دقيقة':e==='empty'?'الطلب فاضي':(e||'')}
+function errTxt(r){
+  var e=r&&r.error;
+  if(e==='code')return'الكود غلط';
+  if(e==='locked')return'محاولات غلط كتير، استنى 15 دقيقة';
+  if(e==='empty')return'الطلب فاضي';
+  if(e==='dup_order')return'⛔ لا يمكن تكرار نفس الصنف في نفس الطلب'+(r.item?': '+r.item:'');
+  if(e==='dup_day')return'⛔ الصنف ده اتبعت النهاردة بالفعل، مينفعش يتبعت مرتين في نفس اليوم'+(r.item?': '+r.item:'');
+  return e||'';
+}
 function parseNum(s){s=toEn(s).replace(/٫/g,'.').replace(/٬/g,',').replace(/\s/g,'');if(!s)return NaN;if(/^\d{1,3}(,\d{3})+(\.\d+)?$/.test(s))s=s.replace(/,/g,'');else s=s.replace(',','.');return /^\d*\.?\d+$/.test(s)?parseFloat(s):NaN}
 function jsonOf(r){return r.text().then(function(t){try{return JSON.parse(t)}catch(e){throw new Error('رد غير صحيح من الشيت')}})}
 function call(o){
@@ -110,7 +118,7 @@ function enter(auto){
   B=$('br').value;C=$('cd').value.trim();
   if(!B||!C){$('lmsg').textContent='اختار الفرع واكتب الكود';return}
   call({action:'myorders',branch:B,code:C}).then(function(r){
-    if(!r.ok){$('lmsg').textContent=(r.error==='code'||r.error==='locked')?errTxt(r.error):'خطأ: '+(r.error||'');if(auto&&r.error==='code')localStorage.removeItem('br_c');return}
+    if(!r.ok){$('lmsg').textContent=(r.error==='code'||r.error==='locked')?errTxt(r):'خطأ: '+(r.error||'');if(auto&&r.error==='code')localStorage.removeItem('br_c');return}
     localStorage.setItem('br_b',B);localStorage.setItem('br_c',C);
     $('login').style.display='none';$('app').style.display='block';$('bn').textContent=B;
     if(!$('rows').children.length)addRow();
@@ -131,9 +139,23 @@ function delRow(btn){
   var p=$('rows');if(p.children.length<=1){p.children[0].children[0].value='';p.children[0].children[2].value='';p.children[0].children[1].textContent='';return}
   btn.parentNode.remove();
 }
+function isDupInRows(row,nm){
+  var k=norm(nm);if(!k)return false;
+  var all=[].slice.call($('rows').children);
+  for(var i=0;i<all.length;i++){
+    if(all[i]===row)continue;
+    var it=findItem(all[i].children[0].value);
+    if(it&&norm(it.name)===k)return true;
+  }
+  return false;
+}
 function pickItem(inp){
   var row=inp.parentNode,bal=row.querySelector('.bal'),it=findItem(inp.value);
   if(it){
+    if(isDupInRows(row,it.name)){
+      bal.className='bal er';bal.textContent='⚠️ مكرر في الطلب';
+      toast('⛔ الصنف ده موجود في سطر تاني في نفس الطلب');return;
+    }
     var q=Number(it.qty)||0;
     bal.className='bal '+(q<=0?'er':'ok');
     bal.textContent='الرصيد: '+q+(it.unit?' '+it.unit:'');
@@ -161,15 +183,18 @@ function delNewRow(btn){
 
 function sendStockOrder(){
   if(sending)return;
-  var map={},order=[],err=null;
+  var seen={},order=[],err=null;
   [].slice.call($('rows').children).forEach(function(r){
+    if(err)return;
     var n=r.children[0].value.trim(),qv=r.children[2].value.trim();
     if(!n&&!qv)return;
     var it=findItem(n),q=parseNum(qv);
     if(!it){err='اختار الصنف من القائمة: '+n;return}
     if(isNaN(q)||q<=0){err='اكتب كمية صحيحة للصنف: '+it.name;return}
-    if(map[it.name])map[it.name].qty=round(map[it.name].qty+q);
-    else{map[it.name]={name:it.name,code:it.code||'',qty:round(q),unit:it.unit||'',isNew:false};order.push(map[it.name])}
+    var k=norm(it.name);
+    if(seen[k]){err='⛔ ممنوع تكرار نفس الصنف في الفاتورة: '+it.name;return}
+    seen[k]=1;
+    order.push({name:it.name,code:it.code||'',qty:round(q),unit:it.unit||'',isNew:false});
   });
   if(err){toast(err);return}
   if(!order.length){toast('اختار صنف واحد على الأقل واكتب الكمية');return}
@@ -180,15 +205,18 @@ function sendStockOrder(){
 
 function sendNewOrder(){
   if(sending)return;
-  var order=[],err=null;
+  var seen={},order=[],err=null;
   [].slice.call($('newRows').children).forEach(function(box){
+    if(err)return;
     var inps=box.querySelectorAll('input'),nm=inps[0].value.trim(),qv=inps[1].value.trim(),u=inps[2].value.trim(),nt=inps[3].value.trim();
     if(!nm&&!qv&&!u&&!nt)return;
     if(!nm){err='اكتب اسم المنتج الجديد';return}
     var q=parseNum(qv);
     if(isNaN(q)||q<=0){err='اكتب كمية صحيحة للمنتج: '+nm;return}
-    var it=findItem(nm);
-    order.push({name:it?it.name:nm,code:it?(it.code||''):'',qty:round(q),unit:u||(it&&it.unit)||'',isNew:!it,note:nt});
+    var it=findItem(nm),finalName=it?it.name:nm,k=norm(finalName);
+    if(seen[k]){err='⛔ ممنوع تكرار نفس الصنف في الفاتورة: '+finalName;return}
+    seen[k]=1;
+    order.push({name:finalName,code:it?(it.code||''):'',qty:round(q),unit:u||(it&&it.unit)||'',isNew:!it,note:nt});
   });
   if(err){toast(err);return}
   if(!order.length){toast('اكتب منتج جديد واحد على الأقل');return}
@@ -203,7 +231,7 @@ function doSend(order,note,btn,label,onOk){
   call({action:'submit',reqId:rid,branch:B,code:C,lines:order,note:note}).then(function(r){
     sending=false;btn.disabled=false;btn.textContent=label;
     if(r.ok){onOk();toast('✅ تم الإرسال لمدير التشغيل')}
-    else toast('تعذر الإرسال: '+errTxt(r.error));
+    else toast(errTxt(r)||'تعذر الإرسال');
   }).catch(function(e){
     sending=false;btn.disabled=false;btn.textContent=label;
     toast('مفيش اتصال، حاول تاني'+(why(e)?' ('+why(e)+')':''));
