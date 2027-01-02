@@ -1,34 +1,57 @@
-<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Mr.tailor - بداية جديدة</title>
-<style>body{font-family:Tahoma;background:#f4f5f7;color:#14213d;max-width:600px;margin:auto;padding:14px}div{background:#fff;border-radius:12px;padding:14px;margin-bottom:10px}button{font:inherit;font-weight:bold;width:100%;padding:12px;border:0;border-radius:8px;background:#14213d;color:#fff}button:disabled{opacity:.4}</style></head><body>
-<h2>تجهيز السيستم قبل بداية الصرف</h2>
-<div><b>1) ملف الجرد (لو الجرد في Excel)</b><p>لو أرقام الجرد متسجلة في السيستم بالفعل، سيب الخطوة دي.</p><input type="file" id="f" accept=".xlsx,.xls,.csv"><p><label><input type="checkbox" id="z"> الصنف اللي مش موجود في ملف الجرد رصيده صفر</label></p></div>
+<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Mr.tailor - مسح الأرصدة</title>
+<style>body{font-family:Tahoma;background:#f4f5f7;color:#14213d;max-width:600px;margin:auto;padding:14px}div{background:#fff;border-radius:12px;padding:14px;margin-bottom:10px}button{font:inherit;font-weight:bold;width:100%;padding:12px;border:0;border-radius:8px;background:#14213d;color:#fff;cursor:pointer}button.danger{background:#dc2626}button:disabled{opacity:.4;cursor:default}label{display:block;margin:6px 0}small{color:#64748b;display:block;margin-top:4px}</style></head><body>
+<h2>أمر مرة واحدة: مسح الأرصدة قبل الجرد</h2>
 <div id="info">جاري التحميل...</div>
-<div><button id="b1" disabled>2) نزّل التقرير</button></div>
-<div><button id="b2" disabled>3) نفّذ: حدّث الأرصدة، احذف الصفر، وامسح الفواتير وابدأ العد من ١</button></div>
+<div>
+<label><input type="checkbox" id="wipeItems" checked> مسح كل الأصناف والأرصدة تماماً (المخزن يبقى فاضي خالص)</label>
+<small>لو ملفات الجرد الجديدة فيها أكواد فقط بدون أسماء، شيل العلامة دي عشان يصفر الكميات ويسيب الأكواد.</small>
+<label style="margin-top:10px"><input type="checkbox" id="wipeInv" checked> مسح الفواتير وبدء الترقيم من ١</label>
+</div>
+<div><button id="b1" disabled>1) نزّل نسخة احتياطية قبل المسح (Excel)</button></div>
+<div><button id="b2" class="danger" disabled>2) نفّذ: امسح الأرصدة من السيستم نهائياً</button></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <script>
 const API='https://script.google.com/macros/s/AKfycbxfzSqhvU3VS1I1LM3ZYMbS5GlLVZpgqlLLR373Znb0joR5TW-yrPRDAslZhFWsO1L3/exec',$=i=>document.getElementById(i);
-let pass,db,items,bad=[];
+let pass,db;
 const call=async o=>(await fetch(API,{method:'POST',body:JSON.stringify({pass,...o})})).json();
-const en=s=>String(s??'').trim().replace(/[٠-٩]/g,d=>d.charCodeAt(0)-1632);
-const norm=s=>en(s).replace(/[أإآ]/g,'ا').replace(/ة/g,'ه').replace(/ى/g,'ي').replace(/\s+/g,' ').toLowerCase();
-async function build(){if(!db)return;items=JSON.parse(JSON.stringify(db.items));bad=[];const file=$('f').files[0];let n=0;
-if(file){const w=XLSX.read(await file.arrayBuffer(),{codepage:65001}),rows=XLSX.utils.sheet_to_json(w.Sheets[w.SheetNames[0]],{header:1,defval:''});
-let h=rows.findIndex(r=>r.some(c=>/كمي|رصيد|عدد|جرد/.test(c))&&r.some(c=>/كود|صنف|اسم/.test(c))),ci=0,ni=-1,qi=1;
-if(h>=0){const H=rows[h].map(String),col=re=>H.findIndex(c=>re.test(c));ci=col(/كود/);ni=col(/صنف|اسم/);qi=col(/كمي|رصيد|عدد|جرد/)}
-const seen=new Set();rows.slice(h+1).forEach((r,k)=>{const code=ci>=0?en(r[ci]):'',name=ni>=0?String(r[ni]).trim():'',key=code||name,qs=en(r[qi]);if(!key&&qs==='')return;const q=+qs;
-if(!key||qs===''||!(q>=0)){bad.push('سطر '+(h+k+2)+': '+(key||'بدون اسم'));return}
-let i=items.find(i=>code&&en(i.code)===code)||items.find(i=>norm(i.name)===norm(name||code));
-if(!i){if(!name&&/^\d+$/.test(code)){bad.push('كود غير مسجل: '+code);return}i={iid:'I'+Date.now()+'_'+k,code:name?code:'',name:name||code,qty:0,min:0,unit:'',brands:null};items.push(i)}
-if(!seen.has(i.iid)){seen.add(i.iid);i.qty=0;n++}i.qty=Math.round((i.qty+q)*1e4)/1e4});
-if($('z').checked)items.forEach(i=>{if(!seen.has(i.iid))i.qty=0})}
-const zero=items.filter(i=>!(i.qty>0)).length;
-$('info').innerHTML=`أصناف في ملف الجرد: <b>${n}</b><br>أصناف هتفضل: <b>${items.length-zero}</b><br>أصناف صفر هتتحذف: <b>${zero}</b><br>فواتير هتتمسح: <b>${db.invoices.length}</b>`+(bad.length?'<p style="color:#dc2626">صلّح السطور دي في الملف الأول:<br>'+bad.slice(0,20).map(s=>s.replace(/</g,'')).join('<br>')+'</p>':'');
-$('b1').disabled=bad.length>0;$('b2').disabled=true}
-$('f').onchange=$('z').onchange=()=>build().catch(()=>{$('info').textContent='الملف لم يُقرأ';$('b1').disabled=true});
-$('b1').onclick=()=>{const head=['الكود','الصنف','الرصيد قبل','الرصيد الجديد','الوحدة'],row=i=>[i.code,i.name,db.items.find(x=>x.iid===i.iid)?.qty??'',i.qty,i.unit],b=XLSX.utils.book_new();
-[['أصناف هتتحذف (صفر)',items.filter(i=>!(i.qty>0))],['كل الأصناف',items]].forEach(([n,a])=>XLSX.utils.book_append_sheet(b,XLSX.utils.aoa_to_sheet([head,...a.map(row)]),n));XLSX.writeFile(b,'تقرير-قبل-الصرف.xlsx');$('b2').disabled=false};
-$('b2').onclick=async()=>{if(prompt('اكتب كلمة: امسح')!=='امسح')return;$('b2').disabled=true;
-try{const r=await call({action:'savedb',db:{...db,items:items.filter(i=>i.qty>0),invoices:[],seqIn:0,seqOut:0,seqRet:0},baseRev:db.rev||0,logNote:'تحديث الجرد وحذف أصناف الصفر ومسح الفواتير'});if(!r.ok)throw r.error;$('b1').disabled=true;$('info').innerHTML='<b style="color:#15803d">تم ✅</b> افتح صفحة المخزن من جديد.'}catch(e){$('info').textContent='لم يتم التنفيذ، حدّث الصفحة وحاول تاني ('+e+')'}};
-(async()=>{pass=prompt('كلمة سر المدير')||'';try{const r=await call({action:'getdb'});if(!r.ok||r.role!=='admin'||!r.db)throw 0;db=r.db;db.invoices=db.invoices||[];await build()}catch(e){$('info').textContent='الدخول فشل. تأكد من كلمة سر المدير وحدّث الصفحة.'}})();
+$('b1').onclick=()=>{
+  const head=['الكود','الصنف','الرصيد الحالي','الوحدة','الحد الأدنى'];
+  const rows=db.items.map(i=>[i.code,i.name,i.qty,i.unit,i.min??0]);
+  const b=XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(b,XLSX.utils.aoa_to_sheet([head,...rows]),'نسخة-قبل-المسح');
+  XLSX.writeFile(b,'نسخة-احتياطية-قبل-المسح.xlsx');
+  $('b2').disabled=false;
+};
+$('b2').onclick=async()=>{
+  if(prompt('لتأكيد مسح الأرصدة من السيستم اكتب كلمة: امسح')!=='امسح')return;
+  $('b2').disabled=true;
+  const wipeAll=$('wipeItems').checked,wipeInv=$('wipeInv').checked;
+  const nextDb={
+    ...db,
+    items:wipeAll?[]:db.items.map(i=>({...i,qty:0})),
+    ...(wipeInv?{invoices:[],seqIn:0,seqOut:0,seqRet:0}:{})
+  };
+  try{
+    const r=await call({action:'savedb',db:nextDb,baseRev:db.rev||0,logNote:wipeAll?'أمر مرة واحدة: مسح كل الأصناف والأرصدة':'أمر مرة واحدة: تصفير كل الأرصدة'});
+    if(!r.ok)throw r.error;
+    $('b1').disabled=$('wipeItems').disabled=$('wipeInv').disabled=true;
+    $('info').innerHTML='<b style="color:#15803d">تم المسح بنجاح ✅</b> السيستم بقى فاضي على نضيف، تقدر ترفع ملفات الجرد دلوقتي.';
+  }catch(e){
+    $('b2').disabled=false;
+    $('info').textContent='لم يتم التنفيذ، حدّث الصفحة وحاول تاني ('+e+')';
+  }
+};
+(async()=>{
+  pass=prompt('كلمة سر المدير')||'';
+  try{
+    const r=await call({action:'getdb'});
+    if(!r.ok||r.role!=='admin'||!r.db)throw 0;
+    db=r.db;db.items=db.items||[];db.invoices=db.invoices||[];
+    const withQty=db.items.filter(i=>i.qty>0).length;
+    $('info').innerHTML=`أصناف مسجلة حالياً: <b>${db.items.length}</b><br>أصناف ليها رصيد (> ٠): <b>${withQty}</b><br>فواتير مسجلة: <b>${db.invoices.length}</b>`;
+    $('b1').disabled=false;
+  }catch(e){
+    $('info').textContent='الدخول فشل. تأكد من كلمة سر المدير وحدّث الصفحة.';
+  }
+})();
 </script></body></html>
